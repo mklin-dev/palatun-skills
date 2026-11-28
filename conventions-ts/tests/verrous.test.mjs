@@ -367,7 +367,7 @@ test('verrou 3 : la base dans les .data.ts et lib/db/ (next), les .data.ts (api)
     'src/lib/auth/session.ts': "import { eq } from 'drizzle-orm';\nexport const s = eq;\n",
     'src/features/a/pg-utils.ts': "import { p } from './pg';\nexport const u = p;\n",
     'src/features/a/pg.ts': 'export const p = 1;\n',
-    // Le schéma Zod tiré d'une table n'est pas un accès à la base (api.md § Squelette).
+    // Le schéma Zod tiré d'une table n'est pas un accès à la base.
     'src/features/a/create.ts':
       "import { createInsertSchema } from 'drizzle-orm/zod';\nexport const s = createInsertSchema;\n",
     'src/features/a/__tests__/seed.ts': sql,
@@ -623,7 +623,7 @@ test('comportement : une Error levée, sa cause gardée, aucun catch muet', asyn
   ]);
   const juste = [
     'declare function reportError(e: unknown): void;',
-    // Un traducteur d'erreur relève ce qu'il ne traduit pas (api.md § Accès aux données).
+    // Un traducteur d'erreur relève ce qu'il ne traduit pas (profils/api.md § Accès aux données).
     'export function traduire(e: unknown): never { throw e; }',
     'export async function f(x: unknown): Promise<number> {',
     "  if (x === 1) throw new Error('non');",

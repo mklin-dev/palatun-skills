@@ -1,8 +1,126 @@
 # API maison — le socle
 
-> Lu à la création d'une API et pour son infra (auth, serveur, journal et Sentry, jobs,
-> fichiers), sur renvoi d'`api.md`. Le quotidien d'une feature : `api.md`. Les organisations,
-> les jobs et les fichiers ne se posent que si l'app en a ; le reste vaut pour toute API.
+> Lu à la création d'une API et avant de toucher à son socle (stack, `trpc.ts`, organisations,
+> auth, serveur, journal et Sentry, jobs, fichiers, tests de structure), sur renvoi de
+> `profils/api.md`, qui porte les règles de tous les jours. Les organisations, les jobs et les
+> fichiers ne se posent que si l'app en a.
+
+**Quand** : dès qu'un client qui n'est pas un serveur lit les données, donc pour toute app
+mobile ; un site Next seul client de sa base la lit sans API (`profils/next.md`). Elle tourne sur le VPS,
+pas sur Workers (skill `infra` : `docs/heberger.md` § Une nouvelle app : Workers ou VPS et
+`docs/vps/choix.md` § Clients publics).
+
+## La stack
+
+| Rôle | Outil | Pourquoi |
+| --- | --- | --- |
+| Serveur HTTP | Hono sur Node (`@hono/node-server`) | porte l'auth et tRPC ; le même code tourne sur Workers |
+| Contrat | tRPC v11 | le contrat typé le plus utilisé ; types de bout en bout, sans génération |
+| Base | Drizzle + `pg` | `references/base.md` (connexion, migrations, schéma) |
+| Auth | Better Auth en lib | `references/base.md` ; plugin Expo officiel |
+| Validation | Zod v4 | `socle.md` § Entrées et dates |
+| Jobs, si l'app en a | pg-boss | file et cron dans la base de l'API, sans Redis (§ Jobs) |
+
+- Montent ensemble, à la dernière de leur ligne : les `@trpc/*` (peers exacts) ; `better-auth`,
+  `@better-auth/*` et le CLI `auth`, qui publient souvent des correctifs de sécurité.
+- Node : une LTS encore maintenue (Active ou Maintenance :
+  https://nodejs.org/en/about/previous-releases), 24.12 au moins (§ Serveur), la même dans
+  `.nvmrc` et l'image.
+
+| On ne fait pas | Pourquoi |
+| --- | --- |
+| oRPC | le même service que tRPC, en moins répandu |
+| NestJS | décorateurs et injection : plus de code par endpoint, pour une structure que tRPC et les verrous donnent |
+| REST à la main (Hono seul, Express) | rien ne type le contrat entre l'app et l'API |
+| Cache serveur (Redis, Valkey) | une instance : le cache vit dans l'app ; le débit et les files, en base |
+| MFA par défaut | l'OTP par mail suffit ; un client qui l'exige l'ajoute (plugin `twoFactor`) |
+| Certificate pinning | il casse à la rotation des certificats ; l'OWASP le déconseille |
+| Attestation de l'app (App Attest, Play Integrity) | seulement sur un abus constaté |
+| OpenTelemetry | Sentry suffit ; il ne sert qu'avec un pipeline à soi |
+
+## Le monorepo
+
+```text
+apps/
+├── mobile/      l'app Expo (profils/expo.md)
+└── api/         Hono : monte Better Auth, tRPC, la santé et les webhooks, rien d'autre
+packages/
+├── api/         tRPC : l'arbre de profils/api.md § Squelette
+├── auth/        config Better Auth, serveur seulement (l'app crée son client)
+├── db/          schéma Drizzle, client, migrations SQL commitées
+└── validators/  au premier schéma Zod lu par l'app et par l'API (formulaire et input)
+```
+
+- Un schéma Zod reste inline, dans son fichier d'action ; partagé par plusieurs procédures, dans
+  le `lib/` de la feature. `packages/validators` naît au premier schéma que l'app et l'API lisent
+  tous les deux, et n'importe jamais `packages/db` (l'app le lit).
+- Les imports d'un paquet du serveur sont relatifs et portent leur extension `.ts` : ni alias
+  `@/`, que le client qui importe ses types résoudrait chez lui, ni bundle (§ Serveur).
+
+## Le socle tRPC
+
+```ts
+// packages/api/src/trpc/trpc.ts — `t` reste privé : en sortent le routeur, ces bases et `TRPCError`
+const t = initTRPC.context<Context>().create({ transformer: superjson, errorFormatter })
+export const createTRPCRouter = t.router
+const versioned = t.procedure.use(requireAppVersion)              // 412 sous la version minimale
+export const publicProcedure = versioned                          // listée dans PUBLIC (§ Tests de structure)
+export const protectedProcedure = versioned.use(requireSession)   // 401, pose ctx.actor
+export const orgProcedure = protectedProcedure.use(requireMember) // 403, ajoute l'org et le rôle à ctx.actor
+
+// packages/api/src/features/posts/create.ts — une procédure, l'export d'après sa clé
+export const postsCreate = protectedProcedure
+  .input(createPostSchema)
+  .mutation(({ ctx, input }) => createPost(ctx.db, ctx.actor, input))
+
+// packages/api/src/features/posts/posts.router.ts — l'assemblage seul
+export const postsRouter = { list: postsList, create: postsCreate } satisfies TRPCRouterRecord
+```
+
+- **Le contexte lit la session sans jamais refuser** (`auth.api.getSession({ headers })`) : le
+  refus vient du middleware de la base (https://trpc.io/docs/server/authorization). Une panne de
+  cette lecture lève, donc 500 : un 401 déconnecterait l'app pour une base qui tousse.
+- **`errorFormatter`** : en prod, le message d'une `INTERNAL_SERVER_ERROR` est remplacé par un
+  générique (tRPC ne masque rien de lui-même) ; un `BAD_REQUEST` de Zod porte `data.zodError`
+  (`z.flattenError`) (vu sur @trpc/server 11 : https://trpc.io/docs/server/error-handling).
+- **La version minimale de l'app** : l'app native envoie sa version à chaque requête (en-tête
+  `x-app-version`, `nativeApplicationVersion` d'`expo-application`) ; `requireAppVersion` la
+  compare à `MIN_APP_VERSION` (env) et lève `PRECONDITION_FAILED` en dessous ; l'app affiche un
+  écran de mise à jour qui ne se ferme pas. Sans en-tête (le web, toujours à jour) ou sans
+  `MIN_APP_VERSION` : rien.
+- Le transformer (superjson) se choisit au départ et ne change plus : une app installée sans lui
+  casse.
+- **Une limite de débit par procédure** est un middleware tRPC sur sa base, jamais un middleware
+  Hono posé sur un chemin : un lot (`/api/trpc/a,b?batch=1`) y échappe ; sa clé : l'utilisateur,
+  sinon l'IP de confiance. `maxBatchSize` borne la taille d'un lot.
+
+## Organisations
+
+Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
+
+- **L'app envoie l'org à chaque appel** (en-tête `x-organization-id`) ; `orgProcedure` relit
+  l'appartenance en base (`member`, active) et pose `orgId` et `role` sur `ctx.actor` ; absente,
+  mal formée ou sans appartenance : `FORBIDDEN`. Pas l'org active de la session
+  (`session.activeOrganizationId`) : deux onglets ne se changent pas l'org l'un à l'autre, et
+  le serveur ne tient aucun état d'org à resynchroniser.
+- Ce qui reste à l'utilisateur quelle que soit l'org (son profil, la liste de ses organisations)
+  garde `protectedProcedure`.
+- Tables, invitations et rôles : le plugin `organization` de Better Auth (`organization`,
+  `member`, `invitation`). Sa doc admet une org active tenue par le client (« multiple tabs can
+  have different active organizations » : https://better-auth.com/docs/plugins/organization) ;
+  ses appels documentés prennent l'`organizationId` (`listMembers`, `getFullOrganization`), pas
+  `getActiveMember`, qui ne lit que la session (vérifié le 2026-11-28).
+- **Un droit = une base de plus**, empilée sur `orgProcedure` : elle vérifie une permission
+  (`requirePermission({ member: ['update'] })`) contre les rôles du contrôle d'accès du plugin
+  (`ac`), pour chacun des rôles de `ctx.actor.role`, sans `hasPermission`, dont
+  l'`organizationId` n'est pas documenté.
+  Jamais l'égalité d'un rôle (`role === 'admin'` refuse l'`owner` et un `admin,member` : les
+  rôles se cumulent, séparés par des virgules), jamais un `if` sur le rôle dans un handler. Un
+  test tient les droits : chaque procédure d'une base de permission, appelée par un `member` sans
+  elle, rend `FORBIDDEN` (API5:2023).
+- Une app sur invitation garde l'inscription ouverte : une invitation ne crée pas de compte et
+  son acceptation exige une session ; `databaseHooks.user.create.before` refuse une adresse sans
+  invitation en attente (vu sur better-auth 1.7).
 
 ## Auth
 
@@ -23,36 +141,35 @@
   seulement.
 - L'app crée son client : `createAuthClient` de `better-auth/react`, avec
   `expoClient({ scheme, storagePrefix, storage: SecureStore })` et les plugins client
-  (`emailOTPClient` ; `organizationClient` avec des organisations) ; les champs du serveur par
-  `inferAdditionalFields<typeof auth>()`, `auth` importé en type.
+  (`emailOTPClient` ; `organizationClient` avec des organisations) ; les champs du serveur par `inferAdditionalFields<typeof auth>()`, `auth`
+  importé en type.
 - OTP par mail : plugin `emailOTP`, l'envoi par `sendVerificationOTP`. Il crée le compte
-  inconnu : l'inscription est ouverte. Une app sur invitation (plugin `organization`) la garde
-  ouverte aussi : une invitation ne crée pas de compte et son acceptation exige une session,
-  `disableSignUp: true` bloquerait l'invité ; `databaseHooks.user.create.before` y refuse une
-  adresse sans invitation en attente (vu sur better-auth 1.7).
-- Avec des organisations : plugin `organization` (tables `organization`, `member`, `invitation`).
-  `orgProcedure` lit `session.activeOrganizationId`, puis relit la ligne `member` ; un droit :
-  `api.md` § Procédures. L'org active se pose à la création de la session
-  (`databaseHooks.session.create.before`) : sinon `null` jusqu'à `organization.setActive`, et
-  chaque `orgProcedure` rend `FORBIDDEN`.
-- Durées écrites dans la config : l'OTP `expiresIn: 600` au plus (10 min, ASVS), stocké haché
-  (`storeOTP: 'hashed'` ; en clair par défaut) ; la session, `expiresIn` et `updateAge`
-  (glissante), plus une durée maximale que `requireSession` vérifie sur `session.createdAt` :
-  Better Auth n'en a pas. Pas de `session.cookieCache` : une session révoquée resterait valide
-  jusqu'à son `maxAge`.
+  inconnu : l'inscription est ouverte, sauf `disableSignUp: true`.
+- Durées écrites dans la config : l'OTP `expiresIn: 600` au plus (10 min, ASVS), stocké chiffré
+  (`storeOTP: 'encrypted'` ; en clair par défaut) : haché (SHA-256 sans sel), un code à 6
+  chiffres se retrouve en un million d'essais par qui lit la base, et `resendStrategy: 'reuse'`
+  retombe sur une rotation (https://better-auth.com/docs/plugins/email-otp, vérifié le
+  2026-11-28). La session : `expiresIn` et `updateAge` (glissante), plus
+  une durée maximale que `requireSession` vérifie sur `session.createdAt` : Better Auth n'en a
+  pas. Pas de `session.cookieCache` : une session révoquée resterait valide jusqu'à son `maxAge`.
 - Rate limit intégré : en prod seulement, sur les routes d'auth, `storage: 'database'` (en
   mémoire, il se perd au redémarrage). Il compte par IP et par chemin, et lit `X-Forwarded-For`,
   que le client forge : `ipAddressHeaders` nomme l'en-tête que le proxy écrase
   (`cf-connecting-ip` derrière Cloudflare), et le port de l'API n'écoute que le proxy (vu sur
-  better-auth 1.7). Il ne compte rien par adresse : `sendVerificationOTP` plafonne les envois
-  par adresse et par heure, comptés en base.
+  better-auth 1.7). Il ne compte rien par adresse : un plafond d'envois par adresse et par heure,
+  compté en base, avant l'envoi.
 - **Le compte se supprime depuis l'app** (Apple et Google Play l'exigent) :
   `user.deleteUser.enabled` ; sans mot de passe, Better Auth exige une session de moins d'un jour
   (`freshAge`) ou une confirmation par mail (`sendDeleteAccountVerification`). `beforeDelete`
   règle ce que le compte laisse : une org dont il est le seul owner, ses fichiers, ses jobs.
 - **Un compte de test pour la review des stores** (Apple et Google Play l'exigent) : une adresse
   posée par env (`REVIEW_EMAIL`), avec ses données de démo ; `generateOTP` lui rend un code fixe
-  (`REVIEW_OTP`, un secret) et `sendVerificationOTP` ne lui envoie rien.
+  (`REVIEW_OTP`, un secret) et `sendVerificationOTP` ne lui envoie rien : Google veut des
+  identifiants réutilisables qui passent l'OTP
+  (https://support.google.com/googleplay/android-developer/answer/15748846), Apple un compte qui
+  n'expire pas.
+- La connexion, que Better Auth sert hors de toute procédure, écrit sa ligne d'audit par son
+  hook `after` (`hooks.after`, vu sur better-auth 1.7).
 - Pas le plugin `bearer` : la doc le réserve aux API sans cookies.
 
 ## Serveur
@@ -62,44 +179,54 @@
   une CSP fermée (`default-src 'none'; frame-ancestors 'none'` : il n'en pose aucune), et
   `Cache-Control: no-store` sur `/api/*` : une réponse authentifiée ne se garde nulle part (OWASP
   API8:2023).
-- **Tout est borné dans le temps.** Le pool de l'API porte `statement_timeout` (10 s),
-  `idle_in_transaction_session_timeout` (10 s) et `connectionTimeoutMillis` (5 s), que `pg` ne
-  pose pas ; pas celui de pg-boss, dont les jobs durent plus. Chaque appel sortant (S3, mail,
-  push) porte un `AbortSignal.timeout()` et ne suit pas de redirection.
+- **Tout est borné dans le temps.** La requête : `timeout()` de `hono/timeout` sur `/api/*`
+  (https://hono.dev/docs/middleware/builtin/timeout), au-dessus du délai SQL : Node ne borne
+  pas un handler (`server.timeout` vaut 0 : https://nodejs.org/api/http.html). Le pool de l'API porte `statement_timeout`
+  (10 s), `idle_in_transaction_session_timeout` (10 s) et `connectionTimeoutMillis` (5 s), que
+  `pg` ne pose pas ; pas celui de pg-boss, dont les jobs durent plus. Un appel sortant :
+  `profils/api.md` § Accès aux données.
 - Une action qui coûte (mail, push, URL d'envoi de fichier) a un plafond par propriétaire et par
   jour, compté en base ; au-delà, `TOO_MANY_REQUESTS` (OWASP API4:2023).
 - `NODE_ENV` exigé par le schéma d'`env.ts`, `production` sur le VPS : sans lui, tRPC renvoie la
   pile d'appels, et le rate limit de Better Auth comme Sentry sont coupés.
 - **Le journal : pino**, dans le module de § Observabilité. Un logger enfant par requête porte
-  l'identifiant de `requestId()`, l'utilisateur et l'org en ID seulement ; jamais une valeur SQL,
-  un en-tête, un corps ni une adresse. Une `DrizzleQueryError` recopie les valeurs de la requête
-  dans son message (`params: …`, vu sur drizzle-orm 0.45 ; en 1.0, seulement avec
-  `paramsInErrors`) : le même nettoyage sert le journal et le `beforeSend` de Sentry.
+  l'identifiant de `requestId()`, l'utilisateur et l'org en ID seulement ; jamais une valeur
+  SQL, un en-tête, un corps ni une adresse. Une
+  `DrizzleQueryError` recopie les valeurs de la requête dans son message (`params: …`, vu sur
+  drizzle-orm 0.45 ; en 1.0, seulement avec `paramsInErrors`) : le même nettoyage sert le journal
+  et le `beforeSend` de Sentry.
 - Un webhook vérifie sa signature sur le corps brut (`await c.req.text()`), avant tout parse.
-- Une limite de débit par procédure est un middleware tRPC sur sa base, jamais un middleware
-  Hono posé sur un chemin : un lot (`/api/trpc/a,b?batch=1`) y échappe ; sa clé : l'utilisateur,
-  sinon l'IP de confiance. `maxBatchSize` borne la taille d'un lot.
-- **Le build** : `apps/api` se bundle (tsdown, paquets du workspace embarqués, `instrument.ts` en
-  entrée à part) : Node seul ne résout pas les alias `@/…` des paquets. L'image :
-  `turbo prune api --docker`, l'install sur `out/json`, puis `out/full` et le build ; elle tourne
-  sans root et porte `SENTRY_RELEASE`.
+- **Pas de build** : Node exécute le TypeScript tel quel (`node --import ./src/instrument.ts
+  src/index.ts`, stable depuis Node 24.12 : https://nodejs.org/api/typescript.html), ni bundle ni
+  `tsx`.
+  Ses limites : la syntaxe effaçable seule (`erasableSyntaxOnly`), des imports relatifs en `.ts`
+  (`moduleResolution: nodenext`, `allowImportingTsExtensions` et `noEmit` dans le tsconfig du
+  serveur : sans eux, `tsc` refuse l'extension), et aucun `.ts` sous `node_modules` : l'image
+  copie les paquets du workspace hors de lui. Elle
+  tourne sans root et porte `SENTRY_RELEASE`.
 - Arrêt propre, sur `SIGTERM` et `SIGINT` : `server.close()`, puis, dans son rappel et dans cet
   ordre, `boss.stop()`, `pool.end()`, `closeSentry()` et `process.exit(0)`. Les requêtes en cours
   finissent, puis les jobs en cours (30 s au plus, vu sur pg-boss 12), puis le pool ferme, puis
   Sentry vide sa file (sans lui, les derniers événements se perdent).
 - Le compose de l'API porte `stop_grace_period: 40s` : Docker tue à 10 s par défaut, et un job
   coupé resterait `active` 15 min avant sa relance (vérifié le 2026-11-14).
+- RLS : pas par réflexe (`references/base.md`). Une base qui la garde (reprise de Supabase) :
+  l'API se connecte sans superuser ni `BYPASSRLS`, qui la contournent toujours, et sans posséder
+  les tables (sinon `FORCE ROW LEVEL SECURITY`). Dans la transaction de la requête :
+  `set local role authenticated` et `set_config('request.jwt.claims', …, true)`, que les policies
+  de Supabase lisent.
 
 ## Observabilité
 
 - **Un seul chemin vers le journal et Sentry : `packages/api/src/lib/observability/`**, exporté
   par un sous-chemin (`@<scope>/api/observability`) : le logger (§ Serveur), l'init de Sentry,
   `reportError(error, contexte)`, qui journalise, retire les valeurs sensibles, puis capture, et
-  `closeSentry`. Le lint tient l'import du SDK et `console` hors de lui (`api.md` § Verrous, 6) ; un
-  second `lib/observability/`, dans un autre paquet, il ne le voit pas : la relecture le refuse.
-  - `apps/api` l'importe : `src/instrument.ts`, chargé par `node --import`, appelle son init ;
-    puis le middleware Sentry en tête de l'app (`sentry(app)`, réexporté par le module),
-    l'`onError` de Hono, le logger, `closeSentry` à l'arrêt.
+  `closeSentry`. Le lint tient l'import du SDK et `console` hors de lui (`profils/api.md`
+  § Erreurs et journal) ; un second `lib/observability/`, dans un autre paquet, il ne le voit
+  pas : la relecture le refuse.
+  - `apps/api` l'importe : `src/instrument.ts`, chargé par `node --import`, appelle son init
+    (`@sentry/node`, avant que Hono ne se charge) ; puis l'`onError` de Hono, le logger,
+    `closeSentry` à l'arrêt.
   - Un paquet plus bas ne l'importe jamais (`packages/api` importe `db`, l'inverse ferait un
     cycle) : `packages/db` reçoit un rappel de qui crée le pool (`createPool(url, { onError })`),
     `packages/auth` lève vers l'`onError` de Hono (`onAPIError: { throw: true }` ; sans lui,
@@ -120,9 +247,10 @@
   erreurs tRPC partagent la transaction de `/api/trpc/*`). La `release` est le SHA du commit,
   `SENTRY_RELEASE` posé au build de l'image : sans elle, Sentry ne voit ni régression ni correctif
   livré. Un job tourne dans `withIsolationScope`, sinon son contexte déborde sur le suivant.
-- Le reste, exception non capturée et rejet non géré, revient aux intégrations du SDK.
-- Le middleware Hono de Sentry ne voit pas une erreur de tRPC : `@hono/trpc-server` rend la
-  réponse lui-même (vu sur @sentry/hono 11.17). L'`onError` de tRPC reste le seul point.
+- Pas le paquet `@sentry/hono` : le SDK du runtime instrumente Hono depuis la 11.2
+  (https://docs.sentry.io/platforms/javascript/guides/hono/), et son middleware ne voit pas une
+  erreur de tRPC, dont `@hono/trpc-server` rend la réponse lui-même. L'`onError` de tRPC reste le
+  seul point.
 - Pas `trpcMiddleware`, qui capture aussi les refus et joint l'input selon `dataCollection` (vu sur
   @sentry/core 11). L'init : `references/sentry.md`.
 
@@ -156,6 +284,9 @@
   traitée).
 - Le planifié : `boss.schedule(file, cron, data, { tz: 'Europe/Paris' })` ; sans `tz`, le cron
   suit l'UTC (vu sur pg-boss 12).
+- Le test d'une mutation qui crée un job : le setup lance `boss.start()` et `createQueues()`,
+  jamais `startWorkers()`, qui consommerait le job ; le test le lit par `boss.findJobs(file)` (vu
+  sur pg-boss 12).
 
 ## Fichiers
 
@@ -166,6 +297,42 @@
   (`HeadObject`), puis l'écrit sur la ligne. Écrite à la présignature, elle pointerait sur un
   fichier absent après un envoi raté. L'app ne choisit jamais de chemin (OWASP : un nom de
   fichier généré par l'application).
-- La lecture re-signe la clé stockée ; le format d'envoi : `mobile.md` § Données.
-- Un PUT présigné ne borne pas la taille : une POST policy avec `content-length-range` quand
-  elle compte. Le bucket porte sa règle CORS pour le web.
+- La lecture re-signe la clé stockée ; le format d'envoi : `profils/expo.md` § Données.
+- Quand la taille compte : une POST policy avec `content-length-range`
+  (https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-HTTPPOSTConstructPolicy.html). Un PUT
+  dont `content-length` est signé (`ContentLength` dans la commande, présent dans le
+  `X-Amz-SignedHeaders` de l'URL) seulement après un test contre le S3 du projet : AWS ne
+  l'écrit nulle part, c'est une déduction de sa règle de signature. Dans les deux cas, la
+  procédure plafonne la taille que l'app annonce avant de signer. Le bucket porte sa règle
+  CORS pour le web.
+
+## Tests de structure
+
+`packages/api/src/root.test.ts`, sans base, parcourt `appRouter._def.procedures` (chaque
+procédure à plat, `posts.list` ; sans `lazy()` dans `root.ts`, dont les procédures n'y entrent
+qu'une fois chargées) et vérifie d'abord que la liste n'est pas vide (vu sur @trpc/server 11) :
+
+- **Le vocabulaire** : fautif, un nom dont le premier mot est `get`, `fetch` ou `all` (`getById`,
+  pas `allocate`) ; un `list` ou `byId` dont `_def.type` n'est pas `query` ; un `create`, `update`
+  ou `delete` qui n'est pas une `mutation`.
+- **L'arbre** : chaque `features/**/<nom nu>.ts` hors de `lib/` a un seul export, nommé d'après
+  son chemin, et c'est le même objet que `appRouter._def.procedures['<chemin>']` ; chaque
+  procédure de la table a son fichier. Rougissent : une action orpheline, une procédure écrite
+  dans le routeur, une clé qui ne suit plus son fichier.
+- **L'accès** : chaque procédure, appelée par `createCaller` sans session ni input, rend
+  `UNAUTHORIZED`, sauf une liste `PUBLIC` écrite dans le test. Rougissent : une procédure neuve
+  sur `publicProcedure`, et une qui valide son input avant l'auth (`.input()` posé avant la base
+  protégée), qui répondrait `BAD_REQUEST` à un inconnu.
+
+## Le lint
+
+- `packages/api` : `conventions({ dir: import.meta.dirname, type: 'api' })` dans son
+  `eslint.config`, comme une app ; chaque paquet du serveur (`apps/api`, `packages/*`) ajoute
+  `...comportement({ dir: import.meta.dirname })` après lui (`setup.md` § ESLint).
+- Sans preset Next ou Expo, poser avant lui `typescript-eslint`, `eslint-plugin-import`
+  (`flatConfigs.typescript`) et `eslint-import-resolver-typescript`
+  (`settings: { 'import/resolver': { typescript: true } }`) : sans plugin, le lint refuse de
+  tourner ; sans résolveur, un import qu'il ne résout pas passe le verrou en silence.
+- Un verrou se vise par un chemin : un fichier déplacé sans le suivre le perd, et le lint reste
+  vert. Un déplacement prouve les siens : les règles actives de chaque fichier avant et après
+  (`eslint --print-config <fichier>`), puis une violation volontaire par verrou, montrée rouge.

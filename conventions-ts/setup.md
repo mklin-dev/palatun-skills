@@ -35,7 +35,8 @@ En plus de `strict` (défaut depuis TS 6), activer dans `tsconfig.json` :
 
 Garde-fous :
 - Garder `moduleResolution: bundler`, défaut de Next et d'Expo : `node` est déprécié en TS 6 et
-  supprimé en TS 7, `nodenext` vise Node, pas un bundler.
+  supprimé en TS 7, `nodenext` vise Node, pas un bundler. Exception : un paquet du serveur que
+  Node exécute tel quel (`references/api-socle.md` § Serveur).
 - La version de `typescript` : `socle.md` § Tests et dépendances.
 
 ## ESLint
@@ -55,13 +56,13 @@ export default [
 ```
 
 `conventions({ dir, src, type, allow })` : ses options, leur sens et leurs défauts, dans la
-JSDoc de `conventions()` (`eslint.mjs`) ; l'arbre de chaque `type` : `archi.md` § Squelette,
-`api.md` § Squelette. `dir` : jamais `process.cwd()` ; `type` : le verrou 3, `../` refusé hors
-d'`api`, et en `api` les verrous de tRPC (`api.md` § Verrous, 1, 4 et 5) ; `allow` : chaque chemin
+JSDoc de `conventions()` (`eslint.mjs`) ; l'arbre de chaque `type` : son profil (`profils/`),
+§ Squelette. `dir` : jamais `process.cwd()` ; `type` : le verrou 3, `../` refusé hors
+d'`api`, et en `api` les verrous de tRPC (`profils/api.md` § Procédures) ; `allow` : chaque chemin
 avec sa raison dans l'`AGENTS.md` du projet.
 
 Le code serveur ajoute, après `conventions()`, `...comportement({ dir: import.meta.dirname })`
-(`dir` comme lui) ; ce qu'il tient : `api.md` § Verrous, 6. Ses règles typées veulent le typed
+(`dir` comme lui) ; ce qu'il tient : `profils/api.md` § Erreurs et journal. Ses règles typées veulent le typed
 linting.
 
 Un `eslint.config` en CommonJS l'importe par `require()` (Node ≥ 22.12). Un dépôt qui l'importe
@@ -74,7 +75,7 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
 - **les verrous 1 et 2** d'`archi.md` § Règle d'import et verrou ;
 - **avec `type`** : l'arbre (son message ne se règle pas : l'`AGENTS.md` du projet y renvoie,
   § La doc du projet), les noms (`socle.md` § Nommage), le verrou 3, `../` hors du dossier et, en `next`,
-  Cloudflare hors d'un `lib/` (`web.md` § Cloudflare dans lib) ; `../` permis en `api` (sa raison :
+  Cloudflare hors d'un `lib/` (`profils/next.md` § Squelette) ; `../` permis en `api` (sa raison :
   `structure()`, `eslint.mjs`) ;
 - **avec `type`, le preset `strict-type-checked`** de typescript-eslint, moins ses règles qui
   sortaient plus de 20 erreurs dans un de nos dépôts (`COUPEES`, `eslint.mjs`). Le plugin qui les
@@ -90,7 +91,8 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
 
 Restent au projet, après `conventions()` :
 - **le verrou 3 sans `type`** (`no-restricted-imports`) ; avec `type`, seulement ce que sa stack
-  y ajoute, comme les paquets de l'API pris en type seul (`api.md` § Verrous, 2) ;
+  y ajoute, comme les paquets de l'API dans l'app : `@<scope>/api` et `@<scope>/auth` en type seul
+  (`allowTypeImports` de `@typescript-eslint/no-restricted-imports`), `@<scope>/db` jamais ;
 - **`@tanstack/query/prefer-query-options` en `error`** s'il a TanStack Query : deux `queryFn` sur
   une même clé corrompent le cache sans erreur TS ;
 - **un bouton est une primitive** : `react/forbid-elements` interdit l'élément natif (`button`,
@@ -201,8 +203,8 @@ le lint :
   ou lib/ ;
 - le partagé n'importe ni features/ ni app/ ; seul l'accès aux données parle à la base.
 <avec `type` : « un fichier refusé par `boundaries/no-unknown-files` sort de l'arbre :
-`conventions-ts` (`archi.md` § Squelette), et nos `allow` dans `eslint.config` »>
-<avec une API maison : « Feature de référence : `<feature>` » (`api.md` § Squelette)>
+`conventions-ts` (le profil du type, § Squelette), et nos `allow` dans `eslint.config` »>
+<avec une API maison : « Feature de référence : `<feature>` » (`profils/api.md` § Squelette)>
 
 ## Conventions
 
@@ -253,7 +255,7 @@ reprise d'un dépôt qui l'a>
 - Jamais d'`ARCHITECTURE.md` ni d'arborescence fichier par fichier : le code la montre, elle
   dérive. Un `docs/<sujet>.md` se cite par son chemin, jamais en `@import` : Codex ne le connaît
   pas (`scripts/check-agents.sh`).
-- Un renvoi vers ce skill nomme son fichier et sa section (`conventions-ts, api.md § Verrous`) :
+- Un renvoi vers ce skill nomme son fichier et sa section (`conventions-ts, profils/api.md § Squelette`) :
   le même script refuse une section qui n'existe plus, dans les docs comme dans le code, hors
   d'un dossier `migrations/`.
 - Vérifier un `AGENTS.md` : `/doctor prompt-audit` (consignes contradictoires, périmées, fichier

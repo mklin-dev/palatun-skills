@@ -3,12 +3,12 @@
 Une app web (Next.js) ou mobile (Expo) se range par feature, partout pareil. Ce fichier porte le
 commun ; le propre à la plateforme vit à côté, lu seul :
 
-- **Next.js** → `web.md` · **Expo** → `mobile.md` · **API maison** → `api.md`.
+- **Next.js** → `profils/next.md` · **Expo** → `profils/expo.md` · **API maison** → `profils/api.md`.
 - Le `AGENTS.md` du projet prime : un écart s'y écrit avec sa raison (`setup.md` § La doc du
   projet).
 
-**Versions** — au bootstrap ou avant une version majeure (Next, SDK Expo), vérifier les breaking changes (`npm view`, docs officielles, context7).
-La doc Expo Router se cherche par SDK, jamais par version de package.
+**Versions** — au bootstrap ou avant une version majeure (Next, SDK Expo), vérifier les breaking
+changes (`npm view`, docs officielles, context7).
 
 ## Geste — nouvelle feature
 
@@ -16,26 +16,14 @@ La doc Expo Router se cherche par SDK, jamais par version de package.
 2. `features/<feature>/` + son point d'entrée ; « ça disparaîtrait avec la feature ? » décide
    de tout le reste (§ Où je mets ce fichier).
 3. La route dans `app/` reste mince : elle importe le point d'entrée (§ Règle d'import).
-4. Les données : le gabarit de la plateforme (`web.md` § Données ; `mobile.md` § Données). Pas
+4. Les données : le gabarit de la plateforme (`references/next-socle.md` § Les gabarits ; `profils/expo.md` § Données). Pas
    de try/catch par écran : un filet global trie l'attendu (message à l'utilisateur) et
-   l'imprévu (Sentry) : `web.md` § Erreurs et chargement, `mobile.md` § Réseau et hors ligne.
+   l'imprévu (Sentry) : `profils/next.md` § Rendu, erreurs et cache, `profils/expo.md` § Erreurs, réseau et session.
 5. Le lint passe (§ Règle d'import et verrou), puis la Definition of Done (`socle.md`).
 
 ## Squelette
 
-```text
-src/
-├── app/          routes uniquement : segments, layouts, chargement, erreur
-├── features/
-│   └── <feature>/   point d'entrée + seulement les sous-dossiers qui ont du contenu :
-│                    components/  hooks/  lib/ (logique pure de la feature)
-├── components/   UI partagée par ≥ 2 features ; ui/ = primitives
-├── hooks/        hooks partagés par ≥ 2 features
-├── stores/       état client global (thème, préférences), jamais de données serveur
-└── lib/          helpers purs partagés, un fichier par sujet ; enveloppes d'une lib ou
-                  d'une ressource : db/ (web), le proxy tRPC (mobile), auth/, env,
-                  query-client, storage, erreurs
-```
+L'arbre de chaque type : son profil (`profils/`), § Squelette.
 
 - Le lint tient cet arbre en liste blanche, l'intérieur d'une feature compris, quand le projet
   déclare son `type` ; son propre s'y ajoute par `allow` (`setup.md` § ESLint). Le code fait foi
@@ -114,21 +102,6 @@ troisième vient avec `type`, qui refuse aussi `../` en `expo` et en `next` :
 
 ## Données, partout pareil
 
-### Fraîcheur
-
-Quatre paliers, choisis par ce que coûte une donnée périmée ; chaque plateforme les écrit à sa
-façon :
-
-| Palier | Exemple | Web (Next) | Mobile (TanStack) |
-| --- | --- | --- | --- |
-| Référence | contenu public, catalogue | statique, sinon `cacheLife('hours')` ¹ | `staleTime` 30 min |
-| Standard | listes métier | `cacheLife('minutes')` ¹, sinon rendu frais | 5 min |
-| Volatile | état, tableau de bord | rendu frais, `router.refresh()` | 30 à 60 s |
-| Écriture qui en dépend | stock avant commande | rendu frais, relu dans l'action | `0` |
-
-- ¹ Web : ce que le cache Next a le droit de garder : `web.md` § Cache. Rafraîchir sans
-  écriture : `web.md` § Données.
-
 ### Lectures
 
 - **Types inférés, sans génération** : du schéma Drizzle côté serveur, du routeur tRPC côté
@@ -140,10 +113,5 @@ façon :
   lève l'erreur (TanStack relance, garde la donnée en cache et la classe).
 - **Ce qui va jusqu'à l'écran** : le serveur construit un objet champ par champ (la donnée passe
   la frontière serveur → navigateur ou app : une colonne lue en trop part dans la page ou la
-  réponse) ; l'app mobile garde l'objet que l'API rend, sans mapper (`api.md` § Accès aux
-  données).
-
-### TanStack Query
-
-Ses règles, du code de tous les jours : `socle.md` § React ; les cas rares :
-`references/react-details.md`.
+  réponse) ; l'app mobile garde l'objet que l'API rend, sans mapper (`profils/api.md`
+  § Accès aux données).

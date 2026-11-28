@@ -1,8 +1,8 @@
 # La base — Postgres + Drizzle
 
 > Lu à la création d'un projet et avant de toucher à la connexion, au schéma, aux migrations ou
-> aux fichiers, sur renvoi de `web.md` et d'`api.md`. Le quotidien d'une requête : `web.md`
-> § Données, `api.md` § Accès aux données.
+> aux fichiers, sur renvoi de `profils/next.md` et de `references/api-socle.md`. Le quotidien d'une requête :
+> `profils/next.md` § Données, `profils/api.md` § Accès aux données.
 
 - Connexion selon l'hébergement :
   - **Workers** : Hyperdrive + `pg`, un client par requête (workerd réserve l'I/O au contexte

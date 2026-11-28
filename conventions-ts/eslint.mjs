@@ -5,8 +5,8 @@
 //
 // `import`, `@typescript-eslint` et `react` viennent du preset (eslint-config-next ou
 // eslint-config-expo), résolveur des alias `@/` compris ; l'arbre et les noms, des deux plugins du
-// paquet, posés seulement avec `type`, comme le verrou 3, et en `api` les verrous de tRPC (api.md § Verrous, 1, 4 et
-// 5). Le code serveur ajoute comportement() : le journal, Sentry,
+// paquet, posés seulement avec `type`, comme le verrou 3, et en `api` les verrous de tRPC (profils/api.md
+// § Procédures). Le code serveur ajoute comportement() : le journal, Sentry,
 // les erreurs levées et les directives.
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -50,7 +50,7 @@ function local() {
 }
 
 const VERROU = "conventions-ts, archi.md § Règle d'import et verrou";
-const VERROU_API = 'conventions-ts, api.md § Verrous';
+const API = 'conventions-ts, profils/api.md';
 const NOMMAGE = 'conventions-ts, SKILL.md § Nommage';
 const PARTAGE = ['components', 'hooks', 'stores', 'utils', 'lib'];
 const EXT = '{ts,tsx,js,jsx,mjs,cjs}';
@@ -63,14 +63,14 @@ const PARENT = {
 };
 const CLOUDFLARE = {
   regex: '^(cloudflare:|@opennextjs/cloudflare(/|$))',
-  message: 'Cloudflare reste dans un lib/ (conventions-ts, web.md § Cloudflare dans lib)',
+  message: 'Cloudflare reste dans un lib/ (conventions-ts, profils/next.md § Squelette)',
 };
 
 // Verrou 3 : ce qui parle à la base ou à l'API, et les seuls fichiers qui le peuvent (depuis
 // src/). Les paquets nus, et pour le proxy son alias ; la connexion (`@/lib/db`) se passe en
 // paramètre, donc s'importe partout.
 const base = (ou) => ({
-  // `drizzle-orm/zod` tire un schéma d'une table sans toucher la base (api.md § Squelette).
+  // `drizzle-orm/zod` tire un schéma d'une table sans toucher la base.
   regex: '^(drizzle-orm(?!/zod(/|$))|pg)(/|$)',
   message: `la base (drizzle-orm, pg) seulement dans un .data.ts${ou} (${VERROU}, 3)`,
 });
@@ -100,7 +100,7 @@ const NEXT_APP =
   'template,default,route,opengraph-image,twitter-image,icon,apple-icon,sitemap,robots,manifest}';
 
 /**
- * L'arbre d'un type, en motifs depuis src/ (archi.md § Squelette, api.md § Squelette) : un
+ * L'arbre d'un type, en motifs depuis src/ (archi.md § Squelette, profils/api.md § Squelette) : un
  * fichier qu'aucun motif ne couvre est refusé. `utils/`, là où il reste, entre par `allow` : sa
  * présence sur le disque ne prouve rien, le premier fichier qu'on y pose le crée.
  */
@@ -211,12 +211,12 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
       presents(['features']).flatMap((f) => [`${f}/*/${DEDANS}/**`, `${f}/*/*/${DEDANS}/**`]),
       `une route prend d'une feature son point d'entrée, pas ses components/, hooks/ ni lib/ (${VERROU})`,
     ),
-    // api, verrou 5 : le chemin d'une requête ne dépend d'aucune feature.
+    // api : le chemin d'une requête ne dépend d'aucune feature.
     ...(type === 'api'
       ? sens(
           presents(['trpc']),
           presents(['features']),
-          `src/trpc/ n'importe aucune feature : le socle sert toutes les features (${VERROU_API}, 5)`,
+          `src/trpc/ n'importe aucune feature : le socle sert toutes les features (${API} § Squelette)`,
         )
       : []),
   ];
@@ -405,7 +405,7 @@ function structure({ dir, src, type, allow, fichiers }) {
 // aussi. Un fichier hors du parseur de TypeScript n'a pas d'`importKind` : tout y est valeur.
 const TRPC_VALEUR =
   ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value='@trpc/server']:not([importKind='type'], [exportKind='type'])";
-const HANDLER = `un handler tient en un appel à son .data.ts, ({ ctx, input }) => fn(ctx.db, ctx.actor, input), sans bloc ni requête sur ctx.db ; une règle qui exige du code vit dans le .data.ts (${VERROU_API}, 4)`;
+const HANDLER = `un handler tient en un appel à son .data.ts, ({ ctx, input }) => fn(ctx.db, ctx.actor, input), sans bloc ni requête sur ctx.db ; une règle qui exige du code vit dans le .data.ts (${API} § Procédures)`;
 const HANDLER_FORMES = [
   // L'argument de `.query()` ou `.mutation()` : une flèche au corps d'un appel, rien d'autre.
   "CallExpression[callee.property.name=/^(query|mutation)$/] > :not(ArrowFunctionExpression[body.type='CallExpression']).arguments",
@@ -416,7 +416,7 @@ const HANDLER_FORMES = [
 ];
 
 /**
- * Les verrous de tRPC (api.md § Verrous, 1 et 4) ; le 5, `trpc/` sans feature, est une zone de
+ * Les verrous de tRPC (profils/api.md § Procédures) ; `trpc/` sans feature est une zone de
  * conventions(). Des règles natives sous des noms à nous, comme local() l'explique.
  */
 function trpc({ S, fichiers }) {
@@ -432,7 +432,7 @@ function trpc({ S, fichiers }) {
           'error',
           {
             selector: TRPC_VALEUR,
-            message: `@trpc/server en valeur seulement dans src/trpc/trpc.ts : une action y prend sa base et TRPCError ; un type s'importe par import type (${VERROU_API}, 1)`,
+            message: `@trpc/server en valeur seulement dans src/trpc/trpc.ts : une action y prend sa base et TRPCError ; un type s'importe par import type (${API} § Procédures)`,
           },
         ],
       },
@@ -465,7 +465,7 @@ function trpc({ S, fichiers }) {
               {
                 group: ['**/trpc/trpc', '**/trpc/trpc.*'],
                 importNamePattern: '^(\\w+Procedure|createTRPCRouter)$',
-                message: `une procédure naît dans son fichier d'action, jamais dans un .data.ts, un .jobs.ts ni un lib/ (${VERROU_API}, 4)`,
+                message: `une procédure naît dans son fichier d'action, jamais dans un .data.ts, un .jobs.ts ni un lib/ (${API} § Procédures)`,
               },
             ],
           },
@@ -476,7 +476,7 @@ function trpc({ S, fichiers }) {
 }
 
 const OBSERVABILITE = 'lib/observability';
-const JOURNAL = `le journal et Sentry passent par src/${OBSERVABILITE}/ (conventions-ts, references/api-socle.md § Observabilité)`;
+const JOURNAL = `le journal et Sentry passent par src/${OBSERVABILITE}/ (${API} § Erreurs et journal)`;
 // Un `.catch` qui ne lit pas l'erreur (`() => undefined`, `() => ''`) ou ne fait rien
 // (`(e) => {}`) : la promesse rejetée s'éteint sans trace. Échappent au sélecteur, et restent à la
 // relecture : `.catch(noop)`, `.then(ok, () => {})`, un paramètre lu nulle part.
@@ -484,7 +484,7 @@ const CATCH_MUET =
   "CallExpression[callee.property.name='catch'] > :function:matches([params.length=0], [body.type='BlockStatement'][body.body.length=0])";
 
 /**
- * Les règles de comportement du code serveur (api.md § Verrous, 6), après conventions() dans le
+ * Les règles de comportement du code serveur (profils/api.md § Erreurs et journal), après conventions() dans le
  * lint de chaque paquet du serveur : le journal et Sentry par le seul `lib/observability/` du
  * paquet, une valeur levée est une `Error` (sa cause gardée dans un bloc `catch`), ni `catch`
  * vide ni `.catch` qui ignore l'erreur, une directive `eslint-disable` nomme sa règle, porte sa
@@ -544,7 +544,7 @@ export function comportement({ dir, src = 'src' } = {}) {
           {
             selector: CATCH_MUET,
             message:
-              "un .catch lit l'erreur, puis la rapporte ou la relève avec sa cause ; un repli voulu porte sa directive et sa raison (conventions-ts, api.md § Verrous, 6)",
+              "un .catch lit l'erreur, puis la rapporte ou la relève avec sa cause ; un repli voulu porte sa directive et sa raison (conventions-ts, profils/api.md § Erreurs et journal)",
           },
         ],
       },

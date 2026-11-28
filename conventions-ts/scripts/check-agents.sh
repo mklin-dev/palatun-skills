@@ -47,9 +47,9 @@ for c in $claudes; do
   err "$c : interdit, AGENTS.md seul"
 done
 
-# Un renvoi vers le paquet (`conventions-ts, api.md § Verrous`) nomme une section qui existe : le
+# Un renvoi vers le paquet (`conventions-ts, profils/api.md § Squelette`) nomme une section qui existe : le
 # paquet bouge, le dépôt qui le cite l'apprend ici. Lu dans tout fichier texte, sur chaque ligne
-# qui dit `conventions-ts` : un fichier du paquet, nu, sous `references/` ou sous
+# qui dit `conventions-ts` : un fichier du paquet, nu, sous `references/`, `profils/` ou
 # `conventions-ts/`, puis ` § ` et le titre, entier, abrégé ou coupé par la fin de la ligne.
 # `docs/api.md § …` reste au projet ; la forme inversée (« § Auth de `api.md` ») n'est pas lue.
 # Une migration appliquée ne se retouche pas : un dossier `migrations/` n'est pas lu.
@@ -82,7 +82,7 @@ if [ -n "$cites" ]; then
     }
     /conventions-ts/ {
       reste = droit($0)
-      while (match(reste, /(conventions-ts\/)?(references\/)?[A-Za-z][A-Za-z-]*\.md`? § /)) {
+      while (match(reste, /(conventions-ts\/)?((references|profils)\/)?[A-Za-z][A-Za-z-]*\.md`? § /)) {
         jeton = substr(reste, RSTART, RLENGTH)
         # Le paquet nommé juste avant (`conventions-ts, references/x.md`) : le fichier est le sien.
         proche = substr(reste, 1, RSTART - 1) ~ /conventions-ts`?[,:]? ?\(?`?$/
@@ -93,10 +93,11 @@ if [ -n "$cites" ]; then
         sub(/`? § $/, "", jeton)
         f = paquet "/" jeton
         if (!existe(f) && jeton !~ /\//) f = paquet "/references/" jeton
+        if (!existe(f) && jeton !~ /\//) f = paquet "/profils/" jeton
         if (!existe(f)) {
           # Nu, le fichier peut être au projet (`AGENTS.md § Git`), et un `references/` à un autre
           # skill : seul un chemin du paquet parle.
-          if (lie || (proche && jeton ~ /^references\//)) print FILENAME ":" FNR " : " jeton ", absent du paquet conventions-ts"
+          if (lie || (proche && jeton ~ /^(references|profils)\//)) print FILENAME ":" FNR " : " jeton ", absent du paquet conventions-ts"
           continue
         }
         charge(f)

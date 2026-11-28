@@ -64,12 +64,12 @@ L'`AGENTS.md` du projet prime quand l'écart y est écrit avec sa raison.
 
 Dans le dossier de ce fichier :
 
-- L'organisation d'une app : `archi.md` ; sa plateforme : `web.md`, `mobile.md` ; une API
-  maison : `api.md` ; à lire avant d'agir.
+- L'organisation d'une app : `archi.md` ; sa plateforme : `profils/next.md`, `profils/expo.md` ; une API
+  maison : `profils/api.md` ; à lire avant d'agir.
 - Les cas rares de React et TanStack (prefetch, `signal`, polling, `staleTime: 'static'`,
   paramètre `options`, ce que le Compiler saute, `'use no memo'`) : `references/react-details.md`.
-- Un formulaire web (validation serveur, autorisation, canal de soumission) : `web.md` § Actions et
-  surface publique.
+- Un formulaire web (validation serveur, autorisation, canal de soumission) : `profils/next.md`
+  § Actions.
 - Sentry (`init`, `setUser`, envoi d'erreurs) : `references/sentry.md`.
 - Un dépôt déployé en production (pnpm, Dependabot) : `references/pnpm-securite.md` ; sa CI :
   `ci-setup`.

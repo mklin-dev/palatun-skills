@@ -3,7 +3,7 @@
 > Lu avant d'écrire ou de modifier `Sentry.init`, sur renvoi de `socle.md` § Avant un geste.
 
 Les erreurs partout ; un échantillon de traces là seulement où une app parle à notre API
-(`api.md`), pour relier une erreur de l'app à sa requête :
+(`profils/api.md`), pour relier une erreur de l'app à sa requête :
 
 ```ts
 Sentry.init({
@@ -36,11 +36,8 @@ Sentry.init({
   absente collecte, chaque catégorie s'écrit.
 - **`setUser({ id })`** — jamais email ni PII.
 - API Node : le chargement de l'init, `references/api-socle.md` § Observabilité.
-  - Hono : `init` et le middleware `sentry(app)` viennent de `@sentry/hono/node`, pas de
-    `@sentry/node`. Cet init retire l'intégration Hono automatique : sans le middleware, Hono
-    n'est plus instrumenté (vu sur @sentry/hono 11.17).
   - `onUnhandledRejectionIntegration({ mode: 'strict' })` : par défaut (`warn`), un rejet non
     géré est capturé mais le process continue, quand Node seul sort (vu sur @sentry/node 11.17).
 - Ce qui remonte, les 5xx et l'inattendu, pas les refus : l'API, `references/api-socle.md`
-  § Observabilité ; le web, `web.md` § Erreurs et chargement ; le mobile, `mobile.md` § Derrière
-  notre API (tRPC).
+  § Observabilité ; le web, `profils/next.md` § Rendu, erreurs et cache ; le mobile, `profils/expo.md`
+  § Erreurs, réseau et session.

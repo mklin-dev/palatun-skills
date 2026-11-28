@@ -27,6 +27,6 @@ toucher.
   manuelle doit marcher.
 - Passer le `signal` de la `queryFn` à `fetch` : sans lui, `cancelQueries` annule côté cache mais
   la requête réseau continue.
-- **Polling** : palier volatile seulement (`archi.md` § Fraîcheur), jamais sous 60 s ;
+- **Polling** : palier volatile seulement (le profil de la plateforme), jamais sous 60 s ;
   `refetchInterval` ignore `staleTime` ; l'arrêter en retournant `false`, pas par
   `enabled: false`, qui coupe aussi l'invalidation et le refetch.

@@ -18,19 +18,7 @@ const PLAFONDS = { socle: 8 * KIO, profil: 10 * KIO };
  * Les blocs dont la ligne arrive avec le registre de leur profil (api, expo, next) : la liste ne
  * fait que se vider, un bloc cité en sort.
  */
-const A_ECRIRE = new Set([
-  'conventions-ts/verrous',
-  'conventions-ts/acces',
-  'conventions-ts/imports',
-  'conventions-ts/imports-lib',
-  'conventions-ts/trpc',
-  'conventions-ts/handler',
-  'conventions-ts/bases',
-  'conventions-ts/journal',
-  'conventions-ts/erreurs',
-  'conventions-ts/catch',
-  'conventions-ts/directives',
-]);
+const A_ECRIRE = new Set();
 
 /** Les fichiers du registre : le socle, puis un fichier par profil, nommé par son `type`. */
 function fichiers() {

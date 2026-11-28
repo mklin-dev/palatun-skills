@@ -42,8 +42,8 @@ test('renvois : une section du paquet qui existe passe, sous toutes les formes d
       'Apostrophe typographique : `.agents/skills/conventions-ts/archi.md` § Règle d’import et verrou.',
       'Coupé en fin de ligne (`.agents/skills/conventions-ts/archi.md` § Où je',
       'mets ce fichier).',
-      'Titre abrégé : conventions-ts, `mobile.md` § Derrière notre API ; et le socle,',
-      'conventions-ts `api-socle.md` § Serveur). Un point : `conventions-ts/api.md` § Verrous, 6.',
+      'Titre abrégé : conventions-ts, `profils/expo.md` § Erreurs ; et le socle,',
+      'conventions-ts `api-socle.md` § Serveur). Un point : `conventions-ts/profils/api.md` § Squelette.',
       'Le doc du projet, du même nom : conventions-ts, api.md § Erreurs ; docs/api.md § Chez nous.',
       'Un fichier qui n’est pas du paquet : conventions-ts, AGENTS.md § Git.',
     ].join('\n'),
@@ -61,31 +61,36 @@ test('renvois : une section du paquet qui existe passe, sous toutes les formes d
 test('renvois : une section partie du paquet rougit, avec le fichier et la ligne', () => {
   const dir = depot({
     'docs/a.md': 'Ligne saine.\nVoir conventions-ts, api.md § Une section partie ; et la suite.\n',
-    'src/b.ts': '// conventions-ts/web.md § Choisir le mode\nexport {};\n',
+    'src/b.ts': '// conventions-ts/setup.md § Choisir le mode\nexport {};\n',
     'docs/c.md': 'Voir `.agents/skills/conventions-ts/absent.md` § Rien.\n',
     // Hors des docs et du code : une image, un jeu de données.
     Dockerfile: '# (conventions-ts, api.md § Serveur)\nFROM scratch\n',
     'db/seed.sql': '-- (`conventions-ts/api.md` § Jobs)\nselect 1;\n',
     // Un fichier parti du paquet, cité par son dossier.
     'docs/d.md': 'Voir conventions-ts, references/parti.md § Rien.\n',
+    // Un profil : son dossier se lit comme `references/`.
+    'docs/f.md': 'Voir conventions-ts, profils/api.md § Une section partie.\n',
+    'docs/g.md': 'Voir conventions-ts, profils/parti.md § Rien.\n',
     // Un titre du gabarit d’AGENTS.md, dans un bloc de code de setup.md : pas une section.
     'docs/e.md': 'Voir conventions-ts, setup.md § Organisation.\n',
   });
   const { code, sortie } = controle(dir);
   assert.equal(code, 1, sortie);
   assert.match(sortie, /docs\/a\.md:2 : api\.md § Une section partie/);
-  assert.match(sortie, /src\/b\.ts:1 : web\.md § Choisir le mode/);
+  assert.match(sortie, /src\/b\.ts:1 : setup\.md § Choisir le mode/);
   assert.match(sortie, /docs\/c\.md:1 : absent\.md/);
   assert.match(sortie, /Dockerfile:1 : api\.md § Serveur/);
   assert.match(sortie, /db\/seed\.sql:1 : api\.md § Jobs/);
   assert.match(sortie, /docs\/d\.md:1 : references\/parti\.md/);
   assert.match(sortie, /docs\/e\.md:1 : setup\.md § Organisation/);
-  assert.equal(sortie.match(/❌/g).length, 7, sortie);
+  assert.match(sortie, /docs\/f\.md:1 : profils\/api\.md § Une section partie/);
+  assert.match(sortie, /docs\/g\.md:1 : profils\/parti\.md/);
+  assert.equal(sortie.match(/❌/g).length, 9, sortie);
 });
 
 test('renvois : un awk qui échoue arrête le contrôle, jamais un vert', () => {
   // Un renvoi sain : seul l'échec d'awk peut faire sortir le script autrement qu'à 0.
-  const dir = depot({ 'docs/a.md': 'Voir conventions-ts, api.md § Verrous.\n' });
+  const dir = depot({ 'docs/a.md': 'Voir conventions-ts, profils/api.md § Squelette.\n' });
   const faux = path.join(dir, 'bin');
   mkdirSync(faux);
   writeFileSync(path.join(faux, 'awk'), '#!/bin/sh\ncase "$*" in *paquet=*) exit 2 ;; esac\nexec /usr/bin/awk "$@"\n', { mode: 0o755 });
