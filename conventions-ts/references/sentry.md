@@ -1,6 +1,6 @@
 # Sentry : les erreurs, et les traces vers notre API
 
-> Lu avant d'écrire ou de modifier `Sentry.init`, sur renvoi de `SKILL.md` § Observabilité — Sentry.
+> Lu avant d'écrire ou de modifier `Sentry.init`, sur renvoi de `socle.md` § Avant un geste.
 
 Les erreurs partout ; un échantillon de traces là seulement où une app parle à notre API
 (`api.md`), pour relier une erreur de l'app à sa requête :

@@ -1,6 +1,6 @@
 # Dépendances & sécurité — runbook pnpm
 
-> Une procédure, pas une convention de code : `SKILL.md` § Dépendances & sécurité y renvoie.
+> Une procédure, pas une convention de code : `socle.md` § Avant un geste y renvoie.
 
 ## Checklist — dépôt déployé en production
 

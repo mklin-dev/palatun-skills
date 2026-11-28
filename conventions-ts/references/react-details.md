@@ -1,6 +1,6 @@
 # React et TanStack Query — les cas rares
 
-Les règles du quotidien sont dans `SKILL.md`. Ici, ce qui ne sert qu'au cas nommé : à lire avant d'y
+Les règles du quotidien sont dans `socle.md`. Ici, ce qui ne sert qu'au cas nommé : à lire avant d'y
 toucher.
 
 ## Écran ou onglet masqué dont l'état doit survivre

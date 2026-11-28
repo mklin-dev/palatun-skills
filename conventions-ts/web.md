@@ -112,7 +112,7 @@ export async function listInvoices(db: Db, actor: Actor): Promise<InvoicesRead> 
   besoin sur un intervalle d'au moins 60 s tant que l'onglet est visible. Les Server Components
   relisent leurs données ; l'état client (sélection, scroll) reste.
 - Un bouton « Rafraîchir » fait le même appel.
-- TanStack Query : `SKILL.md` § TanStack Query.
+- TanStack Query : `socle.md` § React.
 - Après une écriture : la revalidation de l'action (§ Actions), jamais un `router.refresh()`
   côté client.
 
@@ -221,4 +221,4 @@ accès aux données      dernier filet, filtre par actor   → même si le handl
   pures, l'accès aux données (connexion injectée), composants client.
 - Alias `server-only` / `client-only` vers un module vide dans la config de test.
 - Observabilité : instrumentation client, serveur (`register` et `onRequestError`),
-  `global-error.tsx`, wrapper de build pour les sourcemaps ; le reste → `SKILL.md`.
+  `global-error.tsx`, wrapper de build pour les sourcemaps ; le reste → `socle.md` § Avant un geste.

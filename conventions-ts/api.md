@@ -45,7 +45,7 @@ là ; les autres valent pour toute API.
 | Contrat | tRPC v11 | le contrat typé le plus utilisé ; types de bout en bout, sans génération |
 | Base | Drizzle + `pg` | `references/base.md` (connexion, migrations, schéma) |
 | Auth | Better Auth en lib | `references/base.md` ; plugin Expo officiel |
-| Validation | Zod v4 | `SKILL.md` § Zod |
+| Validation | Zod v4 | `socle.md` § Entrées et dates |
 | Jobs, si l'app en a | pg-boss | file et cron dans la base de l'API, sans Redis (socle § Jobs) |
 
 - Montent ensemble, à la dernière de leur ligne : les `@trpc/*` (peers exacts) ; `better-auth`,
@@ -67,7 +67,7 @@ packages/
 
 - La forme vient de create-t3-turbo ; ses versions, figées, ne se copient pas.
 - Le monorepo est permis : deux apps partagent le type du routeur (`archi.md` § Interdits).
-- Un schéma Zod reste inline (`SKILL.md` § Zod), ici dans son fichier d'action ; partagé par
+- Un schéma Zod reste inline, ici dans son fichier d'action ; partagé par
   plusieurs procédures, dans le `lib/` de la feature. `packages/validators` n'importe
   jamais `packages/db` (l'app le lit) : ses schémas s'écrivent en Zod. Il naît au premier
   schéma que l'app et l'API lisent tous les deux, pas avant.

@@ -19,7 +19,7 @@ La doc Expo Router se cherche par SDK, jamais par version de package.
 4. Les données : le gabarit de la plateforme (`web.md` § Données ; `mobile.md` § Données). Pas
    de try/catch par écran : un filet global trie l'attendu (message à l'utilisateur) et
    l'imprévu (Sentry) : `web.md` § Erreurs et chargement, `mobile.md` § Réseau et hors ligne.
-5. Le lint passe (§ Règle d'import et verrou), puis la Definition of Done (`SKILL.md`).
+5. Le lint passe (§ Règle d'import et verrou), puis la Definition of Done (`socle.md`).
 
 ## Squelette
 
@@ -59,7 +59,7 @@ Ce code disparaîtrait-il avec la feature ?
         ou enveloppe une lib   → lib/
 ```
 
-- Noms : `SKILL.md` § Nommage. Un suffixe dit le rôle, préfixé par l'entité :
+- Noms : `socle.md` § Nommage. Un suffixe dit le rôle, préfixé par l'entité :
 
 | Rôle | Web | Mobile |
 | --- | --- | --- |
@@ -145,5 +145,5 @@ façon :
 
 ### TanStack Query
 
-Ses règles, du code de tous les jours : `SKILL.md` § TanStack Query ; les cas rares :
+Ses règles, du code de tous les jours : `socle.md` § React ; les cas rares :
 `references/react-details.md`.

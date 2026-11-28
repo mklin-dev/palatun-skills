@@ -1,33 +1,23 @@
 # conventions-ts — sources
 
-Relevées du 2026-10-26 au 2026-11-25. « § X » seul renvoie au `SKILL.md`. Une règle liée à une
-version (son marqueur : `SKILL.md`) ou qui tranche contre l'usage cite sa source ici ; la
-vérifier avant de rouvrir la règle.
+Une règle d'un type liée à une version (son marqueur : `SKILL.md` § Le registre) ou qui tranche
+contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 
 | Règle | Où dans le skill | Source |
 | --- | --- | --- |
-| `typescript` en `~6.0.3` | § Dépendances & sécurité | https://registry.npmjs.org/typescript · https://typescript-eslint.io/users/dependency-versions/ · https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/ |
 | `moduleResolution: node`, `strict` par défaut | `setup.md` § TypeScript — config | https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/ · https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ |
 | `enum`, `import type` | `setup.md` § TypeScript — config | https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly |
-| Disable d'`exhaustive-deps` | § ESLint | tarball `eslint-plugin-react-hooks@7.1.1` (`DEFAULT_ESLINT_SUPPRESSIONS`) · https://oxc.rs/docs/guide/usage/linter/rules/react/rule-suppression |
 | `useEffect(async…)` | `setup.md` § ESLint | https://typescript-eslint.io/rules/no-misused-promises/ · essai local TS 6.0.3, `@types/react` 19 |
 | `react-hooks` des presets | `setup.md` § ESLint | tarball `eslint-config-next@16.4.3` `dist/index.js` · https://github.com/facebook/react/blob/main/packages/eslint-plugin-react-hooks/README.md |
-| Règles du Compiler en `warn` | § Definition of Done | tarball `eslint-plugin-react-hooks@7.1.1` |
-| Erreurs Zod | § Zod (v4) | https://zod.dev/error-formatting · https://zod.dev/v4/changelog |
-| Temporal | § Dates | https://github.com/web-platform-dx/web-features/blob/main/features/temporal.yml.dist · https://github.com/facebook/hermes/blob/main/doc/Features.md |
 | `<Activity hidden>` | `references/react-details.md` | https://react.dev/reference/react/Activity · https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents |
-| Mémo manuelle | § Mémoïsation (React Compiler actif) | https://react.dev/learn/react-compiler/introduction |
 | `try` non compilé | `references/react-details.md` | tarball `babel-plugin-react-compiler@1.0.0` `dist/index.js` (« Support ThrowStatement inside of try/catch », « Support value blocks… within a try/catch statement ») |
 | `queryClient.query()` | `references/react-details.md` | https://github.com/TanStack/query/releases/tag/%40tanstack%2Fquery-core%405.102.0 |
 | `'static'`, `refetchInterval` | `references/react-details.md` | https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults |
 | `signal` et `cancelQueries` | `references/react-details.md` | `@tanstack/query-core@5.105.0` `src/retryer.ts:167-191` · https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation |
-| Server Actions en série | § TanStack Query | https://nextjs.org/docs/app/guides/server-actions#sequential-dispatch-on-the-client |
-| jest-expo, Vitest | § Tests | https://docs.expo.dev/develop/unit-testing/ · https://nextjs.org/docs/app/guides/testing |
 | Routes seules dans `app/` | `archi.md` § Squelette | https://docs.expo.dev/router/basics/core-concepts/ · https://github.com/expo/expo/tree/main/templates/expo-template-default/src |
 | Découpage par feature (Next) | `archi.md` § Squelette | https://nextjs.org/docs/app/getting-started/project-structure |
 | Sens unique, pas de barrel | `archi.md` § Règle d'import et verrou | https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md · https://tkdodo.eu/blog/please-stop-using-barrel-files |
 | Verrou sous ESLint 10 | `archi.md` § Règle d'import et verrou | https://github.com/import-js/eslint-plugin-import · https://eslint.org/docs/v9.x/use/core-concepts/glossary |
-| Kebab-case (usage majoritaire) | § Nommage | https://expo.dev/blog/expo-app-folder-structure-best-practices · https://ui.shadcn.com/docs/components-json |
 | `server-only`, action mince | `web.md` § Données, § Actions | https://nextjs.org/docs/app/guides/data-security |
 | `proxy.ts` | `web.md` § Fichiers propres au web | https://nextjs.org/docs/app/api-reference/file-conventions/proxy |
 | `use()` | `web.md` § Rendu | https://react.dev/reference/react/use |

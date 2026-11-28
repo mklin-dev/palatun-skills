@@ -64,14 +64,14 @@ export const createPostMutation = () => trpc.posts.create.mutationOptions({
   hook (`use-posts.ts`) seulement s'il combine plusieurs choses, comme deux requêtes, ou une
   requête et un état de l'écran.
 - Paliers de `staleTime` : `archi.md` § Fraîcheur ; polling : `references/react-details.md` ;
-  règles de TanStack : `SKILL.md` § TanStack Query.
+  règles de TanStack : `socle.md` § React.
 - **Les clés viennent de tRPC**, jamais écrites à la main ; une mutation invalide la racine de sa
   feature (`trpc.posts.pathFilter()`). Invalider une autre feature passe par le même proxy, sans
   import entre features.
 - Liste, panne, ce qui va jusqu'à l'écran : `archi.md` § Lectures.
 - On ne fait pas de fichier d'appels à côté (`<entité>.api.ts`) : le proxy en tient lieu.
 - Une API externe déjà existante : ses `queryOptions` s'écrivent à la main dans le même
-  `<entité>.queries.ts`, autour d'un `fetch`, clés en factory (`SKILL.md` § TanStack Query).
+  `<entité>.queries.ts`, autour d'un `fetch`, clés en factory (`socle.md` § React).
 - Fichiers (`references/api-socle.md` § Fichiers) : envoi en `ArrayBuffer`, jamais en `Blob` (RN
   le sérialise en 0 octet) ; une URL signée qui manque rend une icône de repli, sans lever ; clé
   de cache image stable : la clé du fichier + `#<updated_at>`.
@@ -84,7 +84,7 @@ export const createPostMutation = () => trpc.posts.create.mutationOptions({
 - Ordre de tri : réseau > auth > refus (4xx) > le reste (= bug : toast + capture). Un refus se
   toaste tel quel, jamais Sentry.
 - Canal unique : `MutationCache.onError` toaste, sauf `meta: { errorHandledLocally: true }` ;
-  `QueryCache.onError` : `SKILL.md` § TanStack Query. Hors ligne, les relances sont en pause : pas de rafale.
+  `QueryCache.onError` : `socle.md` § React. Hors ligne, les relances sont en pause : pas de rafale.
 - `networkMode: 'offlineFirst'` sur les queries, `'online'` sur les mutations (pause et rejeu à
   la reconnexion) ; `retry` en fonction qui coupe sur erreur déterministe ;
   `refetchOnWindowFocus: false`.
@@ -150,7 +150,7 @@ Le client de l'API maison (`api.md`) ; le gabarit d'une entité : § Données.
   (`ci-setup/expo-eas.md`). Env validé par Zod en CI (`ci-setup/check.md`).
 - Secrets hors du dépôt, jamais en `EXPO_PUBLIC_`.
 - Sentry, plateforme seulement : init native, wrapper metro d'Expo (sans lui, pas de Debug ID),
-  plugin dans la config, intégration Expo Router ; le reste → `SKILL.md`.
+  plugin dans la config, intégration Expo Router ; le reste → `socle.md` § Avant un geste.
 
 ## Non-défauts assumés
 

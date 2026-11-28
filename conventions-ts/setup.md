@@ -1,7 +1,7 @@
 # Démarrer ou régler un projet
 
 Lu à la création d'un projet, pour l'aligner sur le socle ou régler son tsconfig, son lint ou
-ses hooks git. Les règles de tous les jours : `SKILL.md`.
+ses hooks git. Les règles de tous les jours : `socle.md`.
 
 ## Le socle
 
@@ -36,7 +36,7 @@ En plus de `strict` (défaut depuis TS 6), activer dans `tsconfig.json` :
 Garde-fous :
 - Garder `moduleResolution: bundler`, défaut de Next et d'Expo : `node` est déprécié en TS 6 et
   supprimé en TS 7, `nodenext` vise Node, pas un bundler.
-- La version de `typescript` : `SKILL.md` § Dépendances & sécurité.
+- La version de `typescript` : `socle.md` § Tests et dépendances.
 
 ## ESLint
 
@@ -73,7 +73,7 @@ l'arbre, les noms et les directives, que le paquet apporte (`eslint-plugin-bound
 il n'apporte que la liste des règles (`typescript-eslint`) :
 - **les verrous 1 et 2** d'`archi.md` § Règle d'import et verrou ;
 - **avec `type`** : l'arbre (son message ne se règle pas : l'`AGENTS.md` du projet y renvoie,
-  § La doc du projet), les noms (`SKILL.md` § Nommage), le verrou 3, `../` hors du dossier et, en `next`,
+  § La doc du projet), les noms (`socle.md` § Nommage), le verrou 3, `../` hors du dossier et, en `next`,
   Cloudflare hors d'un `lib/` (`web.md` § Cloudflare dans lib) ; `../` permis en `api` (sa raison :
   `structure()`, `eslint.mjs`) ;
 - **avec `type`, le preset `strict-type-checked`** de typescript-eslint, moins ses règles qui
@@ -82,8 +82,8 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
   mineure : une PR qui monte le paquet lance `pnpm dedupe`, puis
   `pnpm why -r @typescript-eslint/eslint-plugin` ne montre qu'une version, sinon une règle que ce plugin ne connaît pas fait planter le lint ;
 - **les promesses orphelines**, en `error`, même sans `type` ; `onSubmit={handleSubmit(…)}` de
-  React Hook Form passe tel quel, un handler `async` nu reste interdit par `SKILL.md`
-  § TypeScript — règles, sans lint, et `useEffect(async…)`, `tsc` le refuse ;
+  React Hook Form passe tel quel, un handler `async` nu reste interdit par `socle.md`
+  § TypeScript, sans lint, et `useEffect(async…)`, `tsc` le refuse ;
 - **les imports de type** (autofix) : `verbatimModuleSyntax` laisse dans le JS émis une classe
   importée pour son seul type ;
 - **`react/no-unescaped-entities` coupée** : JSX échappe au runtime ; apostrophes en clair.

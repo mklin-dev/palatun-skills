@@ -81,7 +81,7 @@ commande rouge attend la fin de ④, vérificateur compris, et passe en ⑤.
 2. **Les commandes**, sortie dans `verif.out` : celles de la CI du projet (lint, types, tests,
    build ; jamais un déploiement) et de son `AGENTS.md`, par sa commande `verif` s'il en a une
    (`./verif.sh`, `pnpm verif`), jamais recopiées dans un script de la session ; sinon, en
-   TypeScript, `conventions-ts` § Definition of Done ; aucune : le dire au bilan. Un workflow
+   TypeScript, `conventions-ts`, `socle.md` § Definition of Done ; aucune : le dire au bilan. Un workflow
    touché : actionlint puis zizmor. Un lot de docs seules (que des `.md`, aucun lu comme réglage :
    définition d'agent, output style, commande) : les commandes de docs de l'`AGENTS.md`, sinon les
    entières.
@@ -108,7 +108,9 @@ du lot ; seul un constat que la session confirme en relisant le code passe en �
 **Relecteur neuf** (hors retouche, chemin à risque) : l'agent `adversarial-reviewer` s'il existe,
 sinon un sous-agent neuf au modèle `opus`, à qui le brief interdit d'écrire. Il reçoit les chemins
 absolus de `references/relecture.md`, du dossier de travail (`verif.diff`, `commits.txt`,
-`spec.md`, et `verif.out`, rempli pendant sa relecture) et des règles, plus la grille d'une étape
+`spec.md`, et `verif.out`, rempli pendant sa relecture) et des règles (du code TS : le socle de
+`conventions-ts` et le profil de chaque dossier touché, dont il juge les lignes `relecture` et
+celles que le lint du projet ne pose pas, toutes sans `type`), plus la grille d'une étape
 `En plus` qui relit (son effet : `references/relecture.md`, en tête) ; jamais un agent de plus,
 et la contre-vérification reste la même. Pas le `/code-review` intégré (ni spec ni messages de
 commit, constats vérifiés seulement en `max`) ; à la demande, un second avis sur les bugs.
