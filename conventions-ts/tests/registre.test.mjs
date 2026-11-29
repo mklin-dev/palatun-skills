@@ -11,7 +11,7 @@ import { comportement, conventions } from '../eslint.mjs';
 const PAQUET = path.resolve(import.meta.dirname, '..');
 /** Les types d'une app, un profil chacun ; `lib` n'a que le socle. */
 const TYPES = ['api', 'expo', 'next'];
-const GENRES = ['lint', 'tsc', 'test', 'hook', 'relecture'];
+const GENRES = ['lint', 'tsc', 'test', 'relecture'];
 const KIO = 1024;
 const PLAFONDS = { socle: 8 * KIO, profil: 10 * KIO };
 

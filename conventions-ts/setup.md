@@ -1,7 +1,6 @@
 # Démarrer ou régler un projet
 
-Lu à la création d'un projet, pour l'aligner sur le socle ou régler son tsconfig, son lint ou
-ses hooks git. Les règles de tous les jours : `socle.md`.
+Lu à la création d'un projet, pour l'aligner sur le socle ou régler son tsconfig ou son lint. Les règles de tous les jours : `socle.md`.
 
 ## Le socle
 
@@ -11,13 +10,13 @@ Ce que chaque projet porte ; un écart s'écrit dans son `AGENTS.md`, avec sa ra
 - **Le lint commun** : § ESLint.
 - **Prettier**, dès qu'un humain écrit aussi dans le dépôt : son éditeur et l'agent sortent le
   même format, et un diff ne montre que le vrai changement.
-- **Les hooks git** : celui de commit partout, celui de push sauf là où le push met en ligne
-  (§ Hooks git).
 - **Le paquet** de ce skill, et l'`AGENTS.md` : § La doc du projet.
 - **Un script `verif`** dans `package.json` (typecheck, lint, tests, `format:check` s'il y a
   Prettier, et `sh .agents/skills/conventions-ts/scripts/check-agents.sh` là où le paquet est
-  installé) : la vérif d'avant PR tient en une commande, le même nom partout. La CI garde une
-  étape par commande (`ci-setup`).
+  installé) : la vérif d'avant PR tient en une commande, le même nom partout, lancée sur le
+  poste ; la CI ne la rejoue que là où personne ne la lance (`ci-setup` § La cible), une étape
+  par commande. Pas de hooks git : ils refaisaient le lint de `verif` ; un dépôt qui en a perd
+  `.githooks/` et son script `prepare` à sa montée.
 - **La CI** : skill `ci-setup`. **Les dépendances** (Dependabot, actions épinglées) :
   `references/pnpm-securite.md`.
 - **Le merge** : squash seul et branche effacée au merge (GitHub → Settings → General → Pull
@@ -115,46 +114,6 @@ d'eux, sans `eslint-plugin-react-compiler` en plus.
 neuf la suit, et une retouche vide le gel du fichier qu'elle touche
 (`eslint --prune-suppressions`).
 
-## Hooks git
-
-Des contrôles rapides du code touché, branchés par
-`"prepare": "git config core.hooksPath .githooks || true"` dans le `package.json`. Ils se
-contournent (`--no-verify`) : la vérif d'avant PR et la CI restent la barrière.
-
-**`pre-commit`** : le `.githooks/pre-commit` du dépôt, exécutable, lance `hooks/pre-commit`, dans
-le dossier de ce skill, et saute sans le paquet (un worktree pas encore installé) ; ses réglages
-se posent devant l'`exec`, seulement si le projet s'écarte du défaut :
-
-```sh
-#!/bin/sh
-hook="$(git rev-parse --show-toplevel)/.agents/skills/conventions-ts/hooks/pre-commit"
-[ -e "$hook" ] || { echo "pre-commit : conventions-ts absent (pnpm install), sauté." >&2; exit 0; }
-HOOK_PATHS='src scripts' exec sh "$hook"
-```
-
-- **Le périmètre**, celui de `pnpm lint` et `pnpm format:check` : les fichiers indexés, liens
-  symboliques exclus. ESLint ne voit que ceux sous `HOOK_PATHS` (des dossiers ; défaut : tout le
-  dépôt) et d'une extension de `HOOK_EXTS` (défaut : `hooks/pre-commit`) ; Prettier,
-  tous (`HOOK_FORMAT=all`, défaut, `.prettierignore` décide), ou les seuls fichiers d'ESLint
-  (`HOOK_FORMAT=lint`) quand le dépôt ne formate qu'eux.
-- Il lance ESLint sans warning, puis Prettier `--check` si le projet l'a, sur la version
-  indexée ; il ne réécrit et n'installe rien. Le détail : `hooks/pre-commit` et `hooks/env.sh`.
-
-**`pre-push`** : `hooks/pre-push`, lancé de même par le `.githooks/pre-push` du dépôt, refuse à
-tous un push direct sur `main`, `git push --no-verify` en sortie ; un dépôt privé sur un compte
-GitHub Free n'a pas de protection de branche. Un dépôt qui pousse sur sa branche par défaut par
-choix (mis en ligne par le push) ne le branche pas.
-
-```sh
-#!/bin/sh
-hook="$(git rev-parse --show-toplevel)/.agents/skills/conventions-ts/hooks/pre-push"
-[ -e "$hook" ] || { echo "pre-push : conventions-ts absent (pnpm install), sauté." >&2; exit 0; }
-exec sh "$hook" "$@"
-```
-
-Un typecheck au `pre-push` est un choix du projet, écrit dans son `AGENTS.md` : il est lent, et
-un hook qui casse finit contourné.
-
 ## La doc du projet
 
 Chaque dépôt TS installe le paquet : `@palatun/conventions-ts` en devDependency, le même d'un
@@ -195,7 +154,7 @@ projet/
 ├── .claude/skills/<x>          →     lien vers .agents/skills/<x>, sauf conventions-ts
 ├── .claude/settings.json             le plugin des skills de consigne
 ├── .github/pull_request_template.md  sa section « Vérif » reçoit le bilan de verif-feature
-└── lint + hooks git                  ce qui fait respecter les règles, pour tout le monde
+└── lint + pnpm verif                 ce qui fait respecter les règles, pour tout le monde
                                       (preset, puis eslint.mjs du paquet : § ESLint)
 ```
 
@@ -254,7 +213,7 @@ reprise d'un dépôt qui l'a>
   Restent les invariants de § Organisation et les écarts du projet.
 - **Le paquet** : l'`AGENTS.md` de la racine importe ses règles (§ La doc du projet ; pas de lien
   `.claude/skills/` pour lui : il arriverait deux fois). Une version qui change le code (lint,
-  hooks, scripts) monte tout de suite, une PR par dépôt (`pnpm update @palatun/conventions-ts`) ;
+  scripts) monte tout de suite, une PR par dépôt (`pnpm update @palatun/conventions-ts`) ;
   une version de doc seule, et un oubli, arrivent par la PR de Dependabot, relue et mergée par un
   humain (`references/pnpm-securite.md`, réglage 4).
 - **Une procédure** (release, vérif d'une PR) est un skill du projet dans `.agents/skills/`

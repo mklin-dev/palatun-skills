@@ -23,7 +23,7 @@ Chaque règle tient en une ligne d'un tableau `| Règle | Pourquoi | Verrou |`, 
 son profil : `socle.md` pour tout projet TS, un fichier par `type` (`api`, `expo`, `next`).
 
 - **Verrou** : `lint <règle>` (une règle que `eslint.mjs` pose pour ce profil ; posée par deux
-  blocs, la ligne nomme aussi le sien), `tsc`, `test <fichier>`, `hook <nom>`, ou `relecture` (le
+  blocs, la ligne nomme aussi le sien), `tsc`, `test <fichier>`, ou `relecture` (le
   jugement, ce qu'aucun outil ne voit). Une ligne `lint` dit ce que sa règle tient, rien de plus.
 - **Une règle mécanique prend la règle de lint standard qui existe** ; sans elle, elle reste en
   `relecture` sur un bug vécu, sinon elle part. Sans verrou, elle ne s'écrit pas : elle attend le
@@ -58,9 +58,9 @@ typescript-eslint a les siens.
 - `profils/api.md` · `profils/expo.md` · `profils/next.md` : le profil d'une API maison, d'une
   app Expo, d'une app Next.
 - `archi.md` : l'organisation d'une app par feature, à lire avant d'en ranger une.
-- `setup.md` : socle d'un projet, tsconfig, lint, hooks, `AGENTS.md` et docs d'un projet.
+- `setup.md` : socle d'un projet, tsconfig, lint, `AGENTS.md` et docs d'un projet.
 - `references/` : Sentry, pnpm, la base, socle d'une API, d'une app Expo et d'une app Next, cas rares de React.
-- `eslint.mjs` : le lint commun (`setup.md` § ESLint) ; `hooks/` : les hooks git.
+- `eslint.mjs` : le lint commun (`setup.md` § ESLint).
 - `sources.md` : d'où vient chaque règle des fichiers d'un type ; dans le dépôt du skill, pas
   dans le paquet installé.
 
