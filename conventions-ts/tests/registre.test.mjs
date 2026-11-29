@@ -1,6 +1,6 @@
 // Le registre et le lint tenus ensemble (SKILL.md § Le registre) : chaque verrou d'un genre connu,
 // chaque `lint` qui cite une règle que le preset pose pour son profil, chaque bloc qui pose une
-// règle cité par une ligne, chaque fichier sous son plafond.
+// règle cité par une ligne, chaque message qui renvoie à sa ligne, chaque fichier sous son plafond.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import { comportement, conventions } from '../eslint.mjs';
 
 const PAQUET = path.resolve(import.meta.dirname, '..');
+/** Les types d'une app, un profil chacun ; `lib` n'a que le socle. */
 const TYPES = ['api', 'expo', 'next'];
 const GENRES = ['lint', 'tsc', 'test', 'hook', 'relecture'];
 const KIO = 1024;
@@ -30,12 +31,14 @@ function fichiers() {
   ];
 }
 
-/** Les lignes d'un tableau `| Règle | Pourquoi | Verrou |` : la règle et son verrou. */
+/** Les lignes d'un tableau `| Règle | Pourquoi | Verrou |` : la règle, son verrou, sa section. */
 function lignes(nom) {
   const texte = readFileSync(path.join(PAQUET, nom), 'utf8').split('\n');
   const vues = [];
   let dedans = false;
+  let section = '';
   for (const [i, l] of texte.entries()) {
+    if (l.startsWith('## ')) section = l.slice(3).trim();
     if (/^\|\s*Règle\s*\|\s*Pourquoi\s*\|\s*Verrou\s*\|\s*$/.test(l)) {
       dedans = true;
       continue;
@@ -44,7 +47,7 @@ function lignes(nom) {
     if (!dedans || /^\|[\s|:-]+\|$/.test(l)) continue;
     const cellules = l.slice(1, -1).split(/(?<!\\)\|/).map((c) => c.trim());
     assert.equal(cellules.length, 3, `${nom}:${i + 1} : trois cellules attendues`);
-    vues.push({ ou: `${nom}:${i + 1}`, regle: cellules[0], verrou: cellules[2] });
+    vues.push({ ou: `${nom}:${i + 1}`, regle: cellules[0], verrou: cellules[2], section });
   }
   return vues;
 }
@@ -89,7 +92,7 @@ test('registre : TYPES suit les types qu’accepte conventions()', () => {
     () => conventions({ dir, type: 'inconnu' }),
     (e) => {
       const acceptes = e.message.match(/\(([^)]*)\)/)[1].split(/, | ou /);
-      assert.deepEqual(acceptes.sort(), [...TYPES].sort());
+      assert.deepEqual(acceptes.sort(), [...TYPES, 'lib'].sort());
       return true;
     },
   );
@@ -145,4 +148,47 @@ test('registre : chaque fichier sous son plafond', () => {
     .filter(({ taille, profil }) => taille > PLAFONDS[profil === 'socle' ? 'socle' : 'profil'])
     .map(({ nom, taille }) => `${nom} : ${taille} octets`);
   assert.deepEqual(dessus, [], `plafonds : socle ${PLAFONDS.socle}, profil ${PLAFONDS.profil}`);
+});
+
+/** Le renvoi qui clôt un message : `(@palatun/conventions-ts/<fichier> § <section>)`. */
+const RENVOI = '(@palatun/conventions-ts/';
+
+/** Les messages qu'écrit le paquet dans les options d'une règle (`message`, `errorMessage`). */
+function messages(valeur) {
+  if (Array.isArray(valeur)) return valeur.flatMap(messages);
+  if (!valeur || typeof valeur !== 'object') return [];
+  return Object.entries(valeur).flatMap(([cle, v]) =>
+    ['message', 'errorMessage', 'note'].includes(cle) && typeof v === 'string' ? [v] : messages(v),
+  );
+}
+
+// Les messages que le paquet écrit ; une règle native garde le sien, sans renvoi.
+test('registre : chaque message écrit par le paquet renvoie à la ligne de sa règle', () => {
+  const fautes = [];
+  for (const type of [...TYPES, 'lib']) {
+    for (const b of type === 'lib' ? blocs('lib') : PAR_TYPE[type]) {
+      // La note d'un plugin (`settings.shadcn.note`) s'ajoute à chacun de ses messages.
+      const ecrits = [
+        ...Object.entries(b.rules ?? {})
+          .filter(([, v]) => active(v) && Array.isArray(v))
+          .flatMap(([regle, v]) => messages(v.slice(1)).map((m) => [regle, m])),
+        ...messages(b.settings ?? {}).map((m) => [b.name, m]),
+      ];
+      for (const [regle, m] of ecrits) {
+        const debut = m.lastIndexOf(RENVOI);
+        const renvoi = debut >= 0 && m.endsWith(')') ? m.slice(debut + RENVOI.length, -1).split(' § ') : [];
+        if (renvoi.length !== 2) {
+          fautes.push(`${type} ${b.name} : sans renvoi en fin de message : ${m}`);
+          continue;
+        }
+        const [fichier, section] = renvoi;
+        const cite = existsSync(path.join(PAQUET, fichier)) &&
+          lignes(fichier).some(
+            (l) => l.section === section && citees(l.verrou).some((c) => [b.name, regle].includes(c)),
+          );
+        if (!cite) fautes.push(`${type} ${b.name} : ${fichier} § ${section} sans ligne qui cite ${regle}`);
+      }
+    }
+  }
+  assert.deepEqual(fautes, [], 'un message renvoie à la section dont une ligne cite sa règle ou son bloc');
 });

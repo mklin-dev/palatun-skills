@@ -46,18 +46,10 @@ typescript-eslint a les siens.
 
 ## Le chargement
 
-- **Le socle** : injecté dès qu'un `.ts` est lu, par une rule à `paths` (sur le poste, le lien
-  `~/.claude/rules/conventions-ts.md` → `socle.md`).
-- **Le profil**, à côté du code de son type, lien vers le fichier du paquet installé (la version
-  de son lint), jamais par `@import` :
-  - un paquet à `src/` : `<paquet>/src/AGENTS.md` ; Claude Code l'injecte à la lecture d'un
-    fichier du dossier, pour l'agent principal comme pour un sous-agent, et le voisin reste hors
-    du contexte ;
-  - une app à la racine (`src: '.'`, son `AGENTS.md` est celui du projet) :
-    `.claude/rules/conventions-<type>.md`, une rule sans `paths`, chargée au démarrage ;
-  - jamais une rule à `paths` dont le corps fait `@import` : l'import se charge au démarrage, quel
-    que soit le dossier (vérifié le 2026-11-27, sur Claude Code 2.1.332) ;
-  - Codex : l'`AGENTS.md` du projet nomme le profil de chaque dossier.
+- **Le socle et les profils** : importés par l'`AGENTS.md` de la racine du projet, depuis le
+  paquet installé (la version de son lint) ; chargés au démarrage, pour un sous-agent aussi, la
+  session lancée à la racine ; absents (worktree neuf) ou Codex : lus après `pnpm install`. La recette et ses limites :
+  `setup.md` § La doc du projet ; `scripts/check-agents.sh` refuse un import introuvable.
 - **Une recette** (`references/`) : lue sur renvoi, pour un geste rare.
 
 ## Les fichiers

@@ -2,7 +2,7 @@
 // fautif, le `ruleId` et un fragment du message. Joué par le workflow de publication du miroir :
 // un verrou qui ne tire plus bloque la publication.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -22,6 +22,8 @@ const HORS_BANC = new Set([
   'conventions-ts/promesses-et-types',
   'conventions-ts/strict',
   'conventions-ts/jsx',
+  // Son banc à lui : il lit le CSS du projet par tailwindcss.
+  'conventions-ts/design',
 ]);
 
 /** Un projet temporaire : `fichiers` = chemin → contenu ; un dossier vide finit par `/`. */
@@ -41,7 +43,7 @@ function projet(fichiers) {
 
 /** Les messages d'ESLint sur `fichier`, avec la config de `conventions(options)`. */
 async function lint(dir, fichier, options = {}, apres = []) {
-  const config = conventions({ dir, ...options }).filter((b) => !HORS_BANC.has(b.name));
+  const config = conventions({ dir, type: 'lib', ...options }).filter((b) => !HORS_BANC.has(b.name));
   const eslint = new ESLint({
     cwd: dir,
     overrideConfigFile: true,
@@ -59,7 +61,7 @@ function rougit(messages, ruleId, fragment) {
 }
 
 const zones = (options) =>
-  conventions(options).find((b) => b.name === 'conventions-ts/verrous').rules[
+  conventions({ type: 'lib', ...options }).find((b) => b.name === 'conventions-ts/verrous').rules[
     'import/no-restricted-paths'
   ][1].zones;
 
@@ -146,10 +148,12 @@ async function fautifs(fichiers, ruleId, options) {
   return vus;
 }
 
-test('sans type : les blocs et les règles d’avant', () => {
+test('lib : le socle, sans arbre', () => {
   const dir = projet({ 'src/features/a/a.ts': '' });
   assert.deepEqual(
-    conventions({ dir }).map((b) => [b.name, Object.keys(b.rules)]),
+    conventions({ dir, type: 'lib' })
+      .filter((b) => b.name !== 'conventions-ts/strict')
+      .map((b) => [b.name, Object.keys(b.rules)]),
     [
       ['conventions-ts/verrous', ['import/no-restricted-paths']],
       [
@@ -161,17 +165,25 @@ test('sans type : les blocs et les règles d’avant', () => {
         ],
       ],
       ['conventions-ts/jsx', ['react/no-unescaped-entities']],
+      [
+        'conventions-ts/directives',
+        ['conventions-ts/require-description', 'conventions-ts/no-unlimited-disable'],
+      ],
     ],
   );
 });
 
-test('un type inconnu, ou allow sans type : refusés au chargement', () => {
+test('sans type, un type inconnu, ou allow en lib : refusés au chargement', () => {
   const dir = projet({ 'src/': '' });
+  assert.throws(() => conventions({ dir }), /type requis : conventions\(\{ dir, type: 'expo' \}\)/);
   assert.throws(() => conventions({ dir, type: 'nest' }), /type nest inconnu/);
-  assert.throws(() => conventions({ dir, allow: ['services'] }), /sans type, aucun arbre/);
+  assert.throws(
+    () => conventions({ dir, type: 'lib', allow: ['services'] }),
+    /lib n'a pas d'arbre/,
+  );
 });
 
-const ARBRE = 'boundaries/no-unknown-files';
+const ARBRE = 'conventions-ts/arbre';
 
 test('arbre expo : hors de l’arbre, refusé', async () => {
   const refuses = ['src/foo.ts', 'src/services/s.ts', 'src/features/weather/domain/d.ts'];
@@ -189,7 +201,7 @@ test('arbre expo : hors de l’arbre, refusé', async () => {
   );
   assert.deepEqual(vus, refuses);
   const [m] = await lint(projet({ 'src/foo.ts': '' }), 'src/foo.ts', { type: 'expo' });
-  assert.match(m.message, /does not match any file pattern/);
+  assert.match(m.message, /sort de l'arbre d'une app expo : le ranger.*profils\/expo\.md § Squelette/);
 });
 
 test('arbre next : app/ en fichiers de convention et dossiers _privés, pas de feature layout', async () => {
@@ -288,7 +300,7 @@ test('noms : kebab-case, le point d’entrée en PascalCase, app/ libre', async 
       type: 'expo',
     }),
     'check-file/folder-naming-convention',
-    'Drone/ : un nom en kebab-case',
+    'Drone/ : renommer en kebab-case',
   );
 });
 
@@ -320,14 +332,16 @@ test('../ hors du dossier : refusé, même dans un lib/ et sous un verrou 3 du p
 });
 
 test('next : Cloudflare hors d’un lib/ refusé, permis dedans, libre en expo', async () => {
+  // `cloudflare:test` (le banc de Vitest sur workerd) reste libre : un test l'importe partout.
   const cf =
-    "import { env } from 'cloudflare:workers';\nimport o from '@opennextjs/cloudflare';\nexport const x = [env, o];\n";
+    "import { env } from 'cloudflare:workers';\nimport o from '@opennextjs/cloudflare';\n" +
+    "import { SELF } from 'cloudflare:test';\nexport const x = [env, o, SELF];\n";
   const dir = projet({ 'src/features/a/a.ts': cf, 'src/lib/cf.ts': cf });
   const sur = async (f, type) =>
     (await lint(dir, f, { type })).filter((m) => m.ruleId === IMPORTS).map((m) => m.message);
   const surA = await sur('src/features/a/a.ts', 'next');
   assert.equal(surA.length, 2);
-  assert.match(surA[0], /Cloudflare reste dans un lib/);
+  assert.match(surA[0], /Cloudflare s'importe dans un lib\//);
   assert.deepEqual(await sur('src/lib/cf.ts', 'next'), []);
   assert.deepEqual(await sur('src/features/a/a.ts', 'expo'), []);
 });
@@ -410,6 +424,65 @@ test('verrou 3 : le proxy tRPC dans les .queries.ts et lib/ (expo)', async () =>
   assert.deepEqual(sur(await lint(dir, 'src/features/a/AScreen.tsx', { type: 'next' }), ACCES), []);
 });
 
+test('api : un fetch sortant porte son délai', async () => {
+  const code = [
+    "export const a = fetch('https://x.test');",
+    "export const b = fetch('https://x.test', { method: 'POST' });",
+    "export const c = fetch('https://x.test', { signal: AbortSignal.timeout(10_000) });",
+    // Des options construites ailleurs (un helper, une variable) : le lint ne les lit pas.
+    "declare function outbound(ms: number): RequestInit;",
+    "export const d = fetch('https://x.test', outbound(5000));",
+  ].join('\n');
+  const fichiers = { 'src/lib/tiers.ts': code, 'src/lib/tiers.test.ts': code };
+  const vus = sur(await lintApi(fichiers, 'src/lib/tiers.ts'), 'conventions-ts/delai');
+  assert.deepEqual(vus.map((m) => m.line), [1, 2]);
+  assert.match(vus[0].message, /AbortSignal\.timeout/);
+  assert.deepEqual(sur(await lintApi(fichiers, 'src/lib/tiers.test.ts'), 'conventions-ts/delai'), []);
+});
+
+test('expo : une couleur vient du thème, ni palette ni code en dur', async () => {
+  const code = [
+    "export const a = 'bg-slate-100 p-2';",
+    'export const b = `text-red-500 ${a}`;',
+    "export const c = '#ff0000';",
+    "export const d = 'rgba(0,0,0,0.5)';",
+    "export const e = 'bg-card text-muted-foreground';",
+    "export const f = 'id-#3';",
+    "export const g = 'p-2 bg-[#1e293b]';",
+    'export const h = `text-[rgb(0,0,0)] ${a}`;',
+  ].join('\n');
+  const dir = projet({ 'src/features/a/a-card.tsx': code, 'src/features/a/__tests__/a.tsx': code });
+  const vus = sur(await lint(dir, 'src/features/a/a-card.tsx', { type: 'expo' }), 'conventions-ts/couleurs');
+  assert.deepEqual(vus.map((m) => m.line), [1, 2, 3, 4, 7, 8]);
+  const teste = await lint(dir, 'src/features/a/__tests__/a.tsx', { type: 'expo' });
+  assert.deepEqual(sur(teste, 'conventions-ts/couleurs'), []);
+});
+
+test('next : le design suit les tokens du CSS du projet (@shadcn/lint)', async () => {
+  const dir = projet({
+    'components.json': JSON.stringify({
+      tailwind: { css: 'src/app/globals.css' },
+      aliases: { components: '@/components', ui: '@/components/ui' },
+    }),
+    'src/app/globals.css':
+      '@import "tailwindcss";\n@theme inline {\n  --color-*: initial;\n  --color-primary: #000;\n}\n',
+    'src/features/a/a-card.tsx':
+      'export const A = () => <p className="text-red-500 text-primary">a</p>;\n',
+    'src/features/a/b-card.tsx': 'export const B = () => <p className="text-primary">b</p>;\n',
+  });
+  mkdirSync(path.join(dir, 'node_modules'));
+  symlinkSync(path.join(import.meta.dirname, '../node_modules/tailwindcss'), path.join(dir, 'node_modules/tailwindcss'));
+  const eslint = new ESLint({
+    cwd: dir,
+    overrideConfigFile: true,
+    overrideConfig: [PRESET, ...conventions({ dir, type: 'next' }).filter((b) => b.name.startsWith('conventions-ts/design'))],
+  });
+  const resultats = await eslint.lintFiles([path.join(dir, 'src/features/a/*.tsx')]);
+  const [a, b] = resultats.sort((x, y) => x.filePath.localeCompare(y.filePath));
+  rougit(a.messages, 'shadcn/no-raw-colors', 'profils/next.md § UI et tests');
+  assert.deepEqual(b.messages, []);
+});
+
 
 test('api, verrou 1 : @trpc/server en valeur dans src/trpc/trpc.ts seulement', async () => {
   const fichiers = {
@@ -473,7 +546,9 @@ test('api, verrou 4 : un handler tient en un appel, une base ne naît que dans u
     [3, 4, 5],
     JSON.stringify(handler),
   );
-  assert.match(handler[0].message, /un handler tient en un appel/);
+  assert.match(handler[0].message, /une flèche qui rend l'appel/);
+  assert.match(handler[1].message, /ctx\.db se passe au \.data\.ts/);
+  assert.match(handler[2].message, /\{ db \} déstructuré/);
   assert.deepEqual(await lintApi(fichiers, 'src/features/posts/list.ts'), []);
   for (const f of [
     'src/features/posts/posts.data.ts',
@@ -511,7 +586,10 @@ const TSCONFIG = JSON.stringify({
   include: ['src'],
 });
 
-/** Les messages d'ESLint sur `fichier` sous `comportement()`, suivi des blocs `apres`. */
+/**
+ * Les messages d'ESLint sur `fichier` sous `comportement()`, suivi des blocs `apres` (une fonction
+ * du dossier du projet, pour des blocs de conventions()).
+ */
 async function lintServeur(fichiers, fichier, apres = []) {
   const dir = projet({ 'tsconfig.json': TSCONFIG, ...fichiers });
   const eslint = new ESLint({
@@ -524,7 +602,7 @@ async function lintServeur(fichiers, fichier, apres = []) {
         plugins: { '@typescript-eslint': tseslint.plugin },
       },
       ...comportement({ dir }),
-      ...apres,
+      ...(typeof apres === 'function' ? apres(dir) : apres),
     ],
   });
   const [resultat] = await eslint.lintFiles([path.join(dir, fichier)]);
@@ -533,9 +611,9 @@ async function lintServeur(fichiers, fichier, apres = []) {
 
 const regles = (messages) => messages.map((m) => m.ruleId).sort();
 
-test('strict : le preset de typescript-eslint avec un type, ses règles bruyantes coupées', async () => {
-  const sans = conventions({ dir: projet({ 'src/': '' }) });
-  assert.equal(sans.find((b) => b.name === 'conventions-ts/strict'), undefined);
+test('strict : le preset de typescript-eslint pour tout type, ses règles bruyantes coupées', async () => {
+  const lib = conventions({ dir: projet({ 'src/': '' }), type: 'lib' });
+  assert.ok(lib.some((b) => b.name === 'conventions-ts/strict'));
   const code = 'export async function f(): Promise<number> {\n  return await 1;\n}\n';
   const dir = projet({ 'tsconfig.json': TSCONFIG, 'src/lib/a.ts': code });
   const blocs = conventions({ dir, type: 'api' });
@@ -594,10 +672,16 @@ test('comportement : console et @sentry/* seulement dans lib/observability/', as
   );
 });
 
-test('comportement : une Error levée, sa cause gardée, aucun catch muet', async () => {
+/** Les blocs `noms` de conventions() en `lib`, pour un banc de comportement(). */
+const blocsLib = (noms) => (dir) =>
+  conventions({ dir, type: 'lib' }).filter((b) => noms.includes(b.name));
+
+test('comportement et strict : une Error levée, sa cause gardée, aucun catch muet', async () => {
   const fautes = [
     'export async function f(x: unknown): Promise<number> {',
     "  if (x === 1) throw 'non';",
+    // Un `any` levé (une réponse JSON) n'est pas une `Error` : refusé aussi.
+    "  if (x === 3) throw JSON.parse('{}');",
     "  if (x === 2) return Promise.reject('non');",
     "  try { JSON.parse(String(x)); } catch (e) { throw new Error('illisible'); }",
     "  try { JSON.parse(String(x)); } catch { throw new Error('illisible'); }",
@@ -609,7 +693,12 @@ test('comportement : une Error levée, sa cause gardée, aucun catch muet', asyn
     '  try { return Promise.resolve(1); } finally { JSON.parse(String(x)); }',
     '}',
   ].join('\n');
-  assert.deepEqual(regles(await lintServeur({ 'src/a.ts': fautes }, 'src/a.ts')), [
+  // Les trois premières viennent de `strict`, que tout type pose ; le reste de `strict` (une
+  // variable `e` jamais lue) ne compte pas ici.
+  const vus = await lintServeur({ 'src/a.ts': fautes }, 'src/a.ts', blocsLib(['conventions-ts/strict']));
+  const SUIVIES = /^(@typescript-eslint\/(only-throw-error|prefer-promise-reject-errors|return-await)|conventions-ts\/catch|no-empty|no-useless-catch|preserve-caught-error)$/;
+  assert.deepEqual(regles(vus.filter((m) => SUIVIES.test(m.ruleId))), [
+    '@typescript-eslint/only-throw-error',
     '@typescript-eslint/only-throw-error',
     '@typescript-eslint/prefer-promise-reject-errors',
     '@typescript-eslint/return-await',
@@ -633,21 +722,27 @@ test('comportement : une Error levée, sa cause gardée, aucun catch muet', asyn
     '  try { return await Promise.resolve(1); } finally { JSON.parse(String(x)); }',
     '}',
   ].join('\n');
-  assert.deepEqual(await lintServeur({ 'src/a.ts': juste }, 'src/a.ts'), []);
+  const justes = await lintServeur({ 'src/a.ts': juste }, 'src/a.ts', blocsLib(['conventions-ts/strict']));
+  assert.deepEqual(justes.filter((m) => SUIVIES.test(m.ruleId)), []);
 });
 
-test('comportement : une directive nomme sa règle, porte sa raison et sert', async () => {
-  const sur = async (source) => lintServeur({ 'src/a.ts': source }, 'src/a.ts');
+test('directives : une directive nomme sa règle, porte sa raison et sert', async () => {
+  const sur = async (source) =>
+    lintServeur({ 'src/a.ts': source }, 'src/a.ts', blocsLib(['conventions-ts/directives']));
   const directive = '// eslint-disable-next-line conventions-ts/console';
   assert.deepEqual(regles(await sur(`${directive}\nconsole.log(1);\n`)), [
     'conventions-ts/require-description',
   ]);
   assert.deepEqual(await sur(`${directive} -- la trace du démarrage\nconsole.log(1);\n`), []);
+  // La paire disable/enable : la raison sur le disable seul (socle.md § TypeScript).
+  const paire = '/* eslint-disable conventions-ts/console -- la trace */\nconsole.log(1);\n/* eslint-enable conventions-ts/console */\n';
+  assert.deepEqual(await sur(paire), []);
   assert.deepEqual(regles(await sur('/* eslint-disable -- tout le fichier */\nconsole.log(1);\n')), [
     'conventions-ts/no-unlimited-disable',
   ]);
   const inutile = await sur('// eslint-disable-next-line no-empty -- rien à couper\nexport {};\n');
   assert.equal(inutile.length, 1);
-  assert.equal(inutile[0].severity, 2);
+  // Le défaut d'ESLint, en warn : `--max-warnings 0` la refuse.
+  assert.equal(inutile[0].severity, 1);
   assert.match(inutile[0].message, /Unused eslint-disable directive/);
 });

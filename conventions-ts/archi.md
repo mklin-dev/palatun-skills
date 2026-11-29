@@ -47,7 +47,7 @@ Ce code disparaîtrait-il avec la feature ?
         ou enveloppe une lib   → lib/
 ```
 
-- Noms : `socle.md` § Nommage. Un suffixe dit le rôle, préfixé par l'entité :
+- Noms : `socle.md` § Organisation. Un suffixe dit le rôle, préfixé par l'entité :
 
 | Rôle | Web | Mobile |
 | --- | --- | --- |
@@ -70,8 +70,9 @@ Ce code disparaîtrait-il avec la feature ?
   `index.ts` : on importe le fichier par son chemin.
 
 **Trois verrous au lint**, sinon la règle dérive, écrits une fois pour tous les projets dans
-`eslint.mjs`, à côté de ce fichier (`setup.md` § ESLint). Les deux premiers tirent toujours ; le
-troisième vient avec `type`, qui refuse aussi `../` en `expo` et en `next` :
+`eslint.mjs`, à côté de ce fichier (`setup.md` § ESLint). Les deux premiers tirent pour tout
+`type` ; le troisième, pour une app (`expo`, `next`, `api`), qui refuse aussi `../` en `expo` et
+en `next` :
 
 1. les features isolées : un dossier créé dans `src/features/` entre seul dans le verrou ;
 2. le sens unique de la liste ci-dessus ; une route ne prend d'une feature ni ses `components/`,
@@ -80,7 +81,7 @@ troisième vient avec `type`, qui refuse aussi `../` en `expo` et en `next` :
    schéma d'une table) dans les `*.data.ts` seulement, et
    `lib/db/` côté web ; la connexion, passée en paramètre, s'importe partout ; côté app, le proxy de l'API (`@trpc/client`,
    `@trpc/tanstack-react-query`, `@/lib/trpc`) dans les `*.queries.ts` et `lib/` seulement ; les
-   tests restent libres. Sans `type`, le projet l'écrit lui-même, par `no-restricted-imports` :
+   tests restent libres. En `lib`, le projet l'écrit lui-même, par `no-restricted-imports` :
    une exception y est un bloc qui **répète tous les motifs** (point suivant).
 
 - `eslint.mjs` s'appuie sur le plugin `import` des presets : son peer dit ESLint 9, ses verrous

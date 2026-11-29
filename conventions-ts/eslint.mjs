@@ -1,21 +1,18 @@
 // Le lint commun de conventions-ts : ce qui est identique dans chaque projet (setup.md § ESLint).
-// Publié dans le paquet @palatun/conventions-ts, jamais retouché dans un dépôt ; ce qui est propre
-// au projet (TanStack Query, réglage du typed linting, bouton, le verrou 3 d'un projet sans
-// `type`) reste dans son eslint.config, après conventions().
+// Publié dans le paquet @palatun/conventions-ts, installé par chaque dépôt, jamais retouché dans
+// un dépôt ; ce qui est propre au projet (TanStack Query, réglage du typed linting, bouton) reste
+// dans son eslint.config, après conventions().
 //
 // `import`, `@typescript-eslint` et `react` viennent du preset (eslint-config-next ou
 // eslint-config-expo), résolveur des alias `@/` compris ; l'arbre et les noms, des deux plugins du
-// paquet, posés seulement avec `type`, comme le verrou 3, et en `api` les verrous de tRPC (profils/api.md
-// § Procédures). Le code serveur ajoute comportement() : le journal, Sentry,
-// les erreurs levées et les directives.
+// paquet, posés pour une app (`expo`, `next`, `api`), comme le verrou 3 ; en `api` les verrous de
+// tRPC (profils/api.md § Procédures) et le délai d'un `fetch`, en `next` le design
+// (`@shadcn/lint`), en `expo` les couleurs du thème. Le code serveur ajoute comportement() : le
+// journal, Sentry, le `catch`.
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-// Les plugins et typescript-eslint se chargent à l'appel de structure(), strict() ou comportement()
-// seulement : un dépôt qui
-// importe ce fichier à sa source, sans installer le paquet ni ses dépendances, garde les seuls
-// verrous d'import.
 const charger = createRequire(import.meta.url);
 
 let plugin;
@@ -42,52 +39,84 @@ function local() {
       trpc: natives.get('no-restricted-syntax'),
       handler: natives.get('no-restricted-syntax'),
       bases: natives.get('no-restricted-imports'),
+      delai: natives.get('no-restricted-syntax'),
+      couleurs: natives.get('no-restricted-syntax'),
       'require-description': directives['require-description'],
       'no-unlimited-disable': directives['no-unlimited-disable'],
+      arbre: arbreRegle(),
     },
   };
   return plugin;
 }
 
-const VERROU = "conventions-ts, archi.md § Règle d'import et verrou";
-const API = 'conventions-ts, profils/api.md';
-const NOMMAGE = 'conventions-ts, SKILL.md § Nommage';
+/**
+ * `boundaries/no-unknown-files`, son message remplacé : le sien (« File does not match any file
+ * pattern… ») ne dit ni l'arbre ni quoi faire, et ne se règle pas. Le message vient de l'option.
+ */
+function arbreRegle() {
+  const origine = charger('eslint-plugin-boundaries').rules['no-unknown-files'];
+  return {
+    meta: {
+      ...origine.meta,
+      schema: [{ type: 'object', properties: { message: { type: 'string' } } }],
+    },
+    create(context) {
+      const message = context.options[0]?.message;
+      const relaye = Object.create(context, {
+        options: { value: [] },
+        report: { value: (d) => context.report(message ? { node: d.node, message } : d) },
+      });
+      return origine.create(relaye);
+    },
+  };
+}
+
+// Chaque message renvoie à la ligne du registre qui porte sa règle (SKILL.md § Le registre), par
+// son chemin dans le paquet installé : `tests/registre.test.mjs` lit le renvoi.
+const PAQUET = '@palatun/conventions-ts';
+const ref = (fichier, section) => `${PAQUET}/${fichier} § ${section}`;
+const ORGANISATION = ref('socle.md', 'Organisation');
+const SQUELETTE = (type) => (type === 'lib' ? ORGANISATION : ref(`profils/${type}.md`, 'Squelette'));
+const PROCEDURES = ref('profils/api.md', 'Procédures');
+const ERREURS = ref('profils/api.md', 'Erreurs et journal');
 const PARTAGE = ['components', 'hooks', 'stores', 'utils', 'lib'];
 const EXT = '{ts,tsx,js,jsx,mjs,cjs}';
 // Ce qu'une feature range sous elle (archi.md § Squelette).
 const DEDANS = '{components,hooks,lib}';
+const TYPES = ['expo', 'next', 'api', 'lib'];
 
-const PARENT = {
+const parent = (type) => ({
   regex: '^\\.\\.(/|$)',
-  message: `hors du dossier courant, importer par @/ (${VERROU})`,
-};
+  message: `hors du dossier courant, importer par @/ (${SQUELETTE(type)})`,
+});
 const CLOUDFLARE = {
-  regex: '^(cloudflare:|@opennextjs/cloudflare(/|$))',
-  message: 'Cloudflare reste dans un lib/ (conventions-ts, profils/next.md § Squelette)',
+  // `cloudflare:test`, le banc de Vitest sur workerd, reste libre : un test l'importe partout.
+  regex: '^(cloudflare:(?!test$)|@opennextjs/cloudflare(/|$))',
+  message: `Cloudflare s'importe dans un lib/, que le reste appelle (${SQUELETTE('next')})`,
 };
 
 // Verrou 3 : ce qui parle à la base ou à l'API, et les seuls fichiers qui le peuvent (depuis
 // src/). Les paquets nus, et pour le proxy son alias ; la connexion (`@/lib/db`) se passe en
 // paramètre, donc s'importe partout.
-const base = (ou) => ({
+const base = (ou, renvoi) => ({
   // `drizzle-orm/zod` tire un schéma d'une table sans toucher la base.
   regex: '^(drizzle-orm(?!/zod(/|$))|pg)(/|$)',
-  message: `la base (drizzle-orm, pg) seulement dans un .data.ts${ou} (${VERROU}, 3)`,
+  message: `la base (drizzle-orm, pg) seulement dans un .data.ts${ou} : déplacer la requête là, l'appeler d'ici (${renvoi})`,
 });
 const ACCES = {
   next: {
-    patterns: [base(' ou lib/db/')],
+    patterns: [base(' ou lib/db/', SQUELETTE('next'))],
     permis: [`**/*.data.${EXT}`, 'lib/db/**'],
   },
   api: {
-    patterns: [base('')],
+    patterns: [base('', ref('profils/api.md', 'Accès aux données'))],
     permis: [`**/*.data.${EXT}`],
   },
   expo: {
     patterns: [
       {
         regex: '^(@trpc/client|@trpc/tanstack-react-query|@/lib/trpc)(/|$)',
-        message: `le proxy tRPC seulement dans un .queries.ts ou lib/ : un écran prend des queryOptions (${VERROU}, 3)`,
+        message: `le proxy tRPC seulement dans un .queries.ts ou lib/ : un écran prend des queryOptions (${SQUELETTE('expo')})`,
       },
     ],
     permis: [`**/*.queries.${EXT}`, 'lib/**'],
@@ -137,24 +166,31 @@ function arbre(type) {
 }
 
 /**
- * @param {{ dir: string, src?: string, type?: 'expo' | 'next' | 'api', allow?: string[] }} options
+ * @param {{ dir: string, src?: string, type: 'expo' | 'next' | 'api' | 'lib', allow?: string[] }} options
  *   dir : le dossier de l'eslint.config qui appelle conventions() (import.meta.dirname, ou
  *   __dirname en CommonJS), qui porte `src/` et son tsconfig. Une config partagée par plusieurs
  *   apps le reçoit de chacune : process.cwd() change selon qui lance ESLint (éditeur, hook).
  *   src : le dossier qui porte app/, features/ et le partagé ; `.` pour un projet resté à la
  *   racine (archi.md § Squelette).
- *   type : l'arbre du projet en liste blanche, ses noms en kebab-case, `../` refusé, et le
- *   verrou 3 (la base dans les `*.data.ts`, le proxy tRPC dans les `*.queries.ts` : ACCES) ; sans
- *   lui, les seuls verrous 1 et 2.
+ *   type : obligatoire. Une app (`expo`, `next`, `api`) : son arbre en liste blanche, ses noms en
+ *   kebab-case, `../` refusé, et le verrou 3 (la base dans les `*.data.ts`, le proxy tRPC dans les
+ *   `*.queries.ts` : ACCES) ; `lib` (un paquet partagé, un outil) : le socle seul, sans arbre.
  *   allow : les chemins propres au projet, depuis src/ (un dossier ou un motif), chacun avec sa
  *   raison dans la doc du projet.
  */
 export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
-  if (type !== undefined && !['expo', 'next', 'api'].includes(type)) {
-    throw new Error(`conventions-ts : type ${type} inconnu (expo, next ou api).`);
+  if (type === undefined) {
+    throw new Error(
+      "conventions-ts : type requis : conventions({ dir, type: 'expo' }) pour une app Expo, " +
+        "'next', 'api', ou 'lib' pour un paquet sans arbre (le socle seul).",
+    );
   }
-  if (allow.length && !type) {
-    throw new Error("conventions-ts : allow complète l'arbre d'un type ; sans type, aucun arbre.");
+  if (!TYPES.includes(type)) {
+    throw new Error(`conventions-ts : type ${type} inconnu (expo, next, api ou lib).`);
+  }
+  const app = type !== 'lib';
+  if (allow.length && !app) {
+    throw new Error("conventions-ts : allow complète l'arbre d'une app ; lib n'a pas d'arbre.");
   }
   // À la racine, `app/` témoigne du bon dossier : `.` existerait partout, même pour un mauvais dir.
   const temoin = src === '.' ? 'app' : src;
@@ -180,43 +216,44 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
   const sens = (target, from, message) =>
     target.length && from.length ? [{ target, from, message }] : [];
 
+  const verrou = SQUELETTE(type);
   const zones = [
     // Verrou 1 : une zone par feature, générée depuis le disque.
     ...features.map((f) => ({
       target: sous(`features/${f}`),
       from: sous('features'),
       except: [`./${f}`],
-      message: `une feature n'importe pas une autre ; le commun monte dans le partagé (${VERROU})`,
+      message: `une feature n'importe pas une autre : monter ce qu'elles partagent dans components/, hooks/ ou lib/ (${verrou})`,
     })),
     // Verrou 2 : le sens unique.
     ...sens(
       presents(PARTAGE),
       presents(['features', 'app']),
-      `le partagé n'importe ni features/ ni app/ (${VERROU})`,
+      `le partagé n'importe ni features/ ni app/ : passer la valeur en paramètre, ou monter le code importé dans le partagé (${verrou})`,
     ),
     ...sens(
       presents(['lib']),
       presents(['components', 'hooks', 'stores']),
-      `lib/ n'importe que lib/, utils/ et des paquets (${VERROU})`,
+      `lib/ n'importe que lib/, utils/ et des paquets : déplacer ce code hors de lib/, ou passer la valeur en paramètre (${verrou})`,
     ),
     ...sens(
       presents(['features']),
       presents(['app']),
-      `une feature n'importe jamais app/ (${VERROU})`,
+      `une feature n'importe jamais app/ : monter le code importé dans le partagé (${verrou})`,
     ),
     // Une route prend le point d'entrée d'une feature ou d'un de ses sous-domaines, jamais ce
     // qu'elle range dedans. Des motifs : la règle exige alors que tout `from` en soit un.
     ...sens(
       presents(['app']),
       presents(['features']).flatMap((f) => [`${f}/*/${DEDANS}/**`, `${f}/*/*/${DEDANS}/**`]),
-      `une route prend d'une feature son point d'entrée, pas ses components/, hooks/ ni lib/ (${VERROU})`,
+      `une route prend d'une feature son point d'entrée, un fichier à sa racine, pas ses components/, hooks/ ni lib/ : l'exporter depuis ce fichier (${verrou})`,
     ),
     // api : le chemin d'une requête ne dépend d'aucune feature.
     ...(type === 'api'
       ? sens(
           presents(['trpc']),
           presents(['features']),
-          `src/trpc/ n'importe aucune feature : le socle sert toutes les features (${API} § Squelette)`,
+          `src/trpc/ n'importe aucune feature : le socle sert toutes les features, le code commun monte dans src/lib/ (${verrou})`,
         )
       : []),
   ];
@@ -233,8 +270,8 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
         ? { 'import/no-restricted-paths': ['error', { basePath: dir, zones }] }
         : {},
     },
-    ...(type ? structure({ dir, src, type, allow, fichiers }) : []),
-    ...(type ? [strict(dir)] : []),
+    ...(app ? structure({ dir, src, type, allow, fichiers }) : []),
+    strict(dir),
     {
       name: 'conventions-ts/promesses-et-types',
       files: ['**/*.{ts,tsx}'],
@@ -253,6 +290,21 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
       name: 'conventions-ts/jsx',
       files: ['**/*.{jsx,tsx}'],
       rules: { 'react/no-unescaped-entities': 'off' },
+    },
+    {
+      // Une directive qui ne sert plus : le défaut d'ESLint (`reportUnusedDisableDirectives`) et
+      // `--max-warnings 0` la refusent déjà.
+      name: 'conventions-ts/directives',
+      files: [fichiers],
+      plugins: { 'conventions-ts': local() },
+      rules: {
+        // La raison d'une paire disable/enable va sur le disable.
+        'conventions-ts/require-description': [
+          'error',
+          { ignore: ['eslint-enable', 'eslint-env', 'exported', 'global', 'globals'] },
+        ],
+        'conventions-ts/no-unlimited-disable': 'error',
+      },
     },
   ];
 }
@@ -276,6 +328,8 @@ const COUPEES = {
  * Le preset `strict-type-checked` de typescript-eslint, ses règles seules (setup.md § ESLint). De
  * son bloc `eslint-recommended`, ce qu'il allume (`prefer-const`…) : ses coupures retireraient
  * `no-unreachable`, que pose le preset Expo, et le preset du projet coupe déjà ce que TS vérifie.
+ * Le plugin qui les exécute est celui du preset : une seule version de typescript-eslint par
+ * dépôt (setup.md § ESLint), sinon une règle qu'il n'a pas encore fait planter ESLint.
  */
 function strict(dir) {
   const { configs } = charger('typescript-eslint');
@@ -288,6 +342,9 @@ function strict(dir) {
   const allumees = Object.entries(recommande).filter(([, v]) => v !== 'off');
   const rules = { ...Object.fromEntries(allumees), ...regles };
   for (const r of Object.keys(COUPEES)) rules[`@typescript-eslint/${r}`] = 'off';
+  // Une chaîne, un objet ou un `any` levé (une réponse JSON) perd sa pile ; un `unknown` se relève
+  // tel quel : l'erreur attrapée, ou celle qu'un traducteur ne traduit pas.
+  rules['@typescript-eslint/only-throw-error'] = ['error', { allowThrowingAny: false }];
   return {
     name: 'conventions-ts/strict',
     files: ['**/*.{ts,tsx}'],
@@ -298,7 +355,6 @@ function strict(dir) {
 
 /** Les blocs d'un type : l'arbre, les noms, les imports (archi.md § Règle d'import et verrou). */
 function structure({ dir, src, type, allow, fichiers }) {
-  const boundaries = charger('eslint-plugin-boundaries');
   const checkFile = charger('eslint-plugin-check-file');
   const S = src === '.' ? '' : `${src}/`;
   const propres = allow.flatMap((a) => {
@@ -309,19 +365,25 @@ function structure({ dir, src, type, allow, fichiers }) {
   const motifs = [...arbre(type), '*.d.ts', ...propres];
   // api : pas de `../` refusé. Un paquet qui exporte ses sources n'a pas d'alias `@/` : le client
   // qui importe ses types le résoudrait chez lui (vu sur TypeScript 6).
-  const imports = { expo: [PARENT], next: [PARENT, CLOUDFLARE], api: [] }[type];
+  const imports = { expo: [parent(type)], next: [parent(type), CLOUDFLARE], api: [] }[type];
   return [
     {
-      // Un fichier hors de l'arbre est refusé ; le message de boundaries ne se règle pas : la
-      // ligne de l'AGENTS.md du projet renvoie vers son arbre.
+      // Un fichier hors de l'arbre est refusé, par la règle de boundaries sous notre message.
       name: 'conventions-ts/arbre',
       files: [fichiers],
-      plugins: { boundaries },
+      plugins: { 'conventions-ts': local() },
       settings: {
         'boundaries/root-path': dir,
         'boundaries/files': motifs.map((m) => ({ category: 'arbre', pattern: `${S}${m}` })),
       },
-      rules: { 'boundaries/no-unknown-files': 'error' },
+      rules: {
+        'conventions-ts/arbre': [
+          'error',
+          {
+            message: `ce fichier sort de l'arbre d'une app ${type} : le ranger dans un dossier que l'arbre prévoit, ou ouvrir le sien par allow (eslint.config), sa raison dans l'AGENTS.md (${SQUELETTE(type)})`,
+          },
+        ],
+      },
     },
     {
       // check-file lit les chemins depuis le dossier courant : des motifs en `**/`, le bloc
@@ -336,7 +398,7 @@ function structure({ dir, src, type, allow, fichiers }) {
           { [`**/*.${EXT}`]: 'KEBAB_CASE' },
           {
             ignoreMiddleExtensions: true,
-            errorMessage: `{{ target }} : un nom en kebab-case (${NOMMAGE})`,
+            errorMessage: `{{ target }} : renommer en kebab-case, drone-card.tsx (${ORGANISATION})`,
           },
         ],
         'check-file/folder-naming-convention': [
@@ -344,7 +406,7 @@ function structure({ dir, src, type, allow, fichiers }) {
           { '**/': 'KEBAB_CASE' },
           {
             ignoreWords: ['__tests__'],
-            errorMessage: `{{ target }}/ : un nom en kebab-case (${NOMMAGE})`,
+            errorMessage: `{{ target }}/ : renommer en kebab-case, drone-card/ (${ORGANISATION})`,
           },
         ],
       },
@@ -359,7 +421,9 @@ function structure({ dir, src, type, allow, fichiers }) {
         'check-file/filename-naming-convention': [
           'error',
           { '**/*.tsx': 'PASCAL_CASE' },
-          { errorMessage: `{{ target }} : le point d'entrée en PascalCase (${NOMMAGE})` },
+          {
+            errorMessage: `{{ target }} : le point d'entrée se nomme en PascalCase, MissionScreen.tsx (${ORGANISATION})`,
+          },
         ],
       },
     },
@@ -386,7 +450,9 @@ function structure({ dir, src, type, allow, fichiers }) {
       plugins: { 'conventions-ts': local() },
       rules: { 'conventions-ts/acces': ['error', { patterns: ACCES[type].patterns }] },
     },
-    ...(type === 'api' ? trpc({ S, fichiers }) : []),
+    ...(type === 'api' ? [...trpc({ S, fichiers }), delai(fichiers)] : []),
+    ...(type === 'next' ? design(S) : []),
+    ...(type === 'expo' ? [couleurs(fichiers)] : []),
     // Dans un lib/, Cloudflare est permis : le bloc répète le reste des motifs.
     ...(type === 'next'
       ? [
@@ -394,7 +460,9 @@ function structure({ dir, src, type, allow, fichiers }) {
             name: 'conventions-ts/imports-lib',
             files: [[fichiers, '**/lib/**']],
             plugins: { 'conventions-ts': local() },
-            rules: { 'conventions-ts/no-restricted-imports': ['error', { patterns: [PARENT] }] },
+            rules: {
+              'conventions-ts/no-restricted-imports': ['error', { patterns: [parent(type)] }],
+            },
           },
         ]
       : []),
@@ -405,14 +473,25 @@ function structure({ dir, src, type, allow, fichiers }) {
 // aussi. Un fichier hors du parseur de TypeScript n'a pas d'`importKind` : tout y est valeur.
 const TRPC_VALEUR =
   ":matches(ImportDeclaration, ExportNamedDeclaration, ExportAllDeclaration, ImportExpression)[source.value='@trpc/server']:not([importKind='type'], [exportKind='type'])";
-const HANDLER = `un handler tient en un appel à son .data.ts, ({ ctx, input }) => fn(ctx.db, ctx.actor, input), sans bloc ni requête sur ctx.db ; une règle qui exige du code vit dans le .data.ts (${API} § Procédures)`;
+const APPEL = '({ ctx, input }) => fn(ctx.db, ctx.actor, input)';
 const HANDLER_FORMES = [
-  // L'argument de `.query()` ou `.mutation()` : une flèche au corps d'un appel, rien d'autre.
-  "CallExpression[callee.property.name=/^(query|mutation)$/] > :not(ArrowFunctionExpression[body.type='CallExpression']).arguments",
-  // `ctx.db.select()`, `ctx['db'].execute()` : la connexion se passe au `.data.ts`, sans plus.
-  "MemberExpression[object.type='MemberExpression'][object.object.name='ctx']:matches([object.property.name='db'], [object.property.value='db'])",
-  // `({ ctx: { db } }) => db.select()` : le même accès, déstructuré.
-  "ObjectPattern > Property:matches([key.name='db'], [key.value='db'])",
+  {
+    // L'argument de `.query()` ou `.mutation()` : une flèche au corps d'un appel, rien d'autre.
+    selector:
+      "CallExpression[callee.property.name=/^(query|mutation)$/] > :not(ArrowFunctionExpression[body.type='CallExpression']).arguments",
+    message: `un handler est une flèche qui rend l'appel de son .data.ts, ${APPEL} : déplacer le bloc et ses règles dans le .data.ts (${PROCEDURES})`,
+  },
+  {
+    // `ctx.db.select()`, `ctx['db'].execute()` : la connexion se passe au `.data.ts`, sans plus.
+    selector:
+      "MemberExpression[object.type='MemberExpression'][object.object.name='ctx']:matches([object.property.name='db'], [object.property.value='db'])",
+    message: `ctx.db se passe au .data.ts sans être interrogé ici : déplacer la requête dans le .data.ts, ${APPEL} (${PROCEDURES})`,
+  },
+  {
+    // `({ ctx: { db } }) => db.select()` : le même accès, déstructuré.
+    selector: "ObjectPattern > Property:matches([key.name='db'], [key.value='db'])",
+    message: `{ db } déstructuré : garder ctx entier et passer ctx.db au .data.ts, ${APPEL} (${PROCEDURES})`,
+  },
 ];
 
 /**
@@ -432,7 +511,7 @@ function trpc({ S, fichiers }) {
           'error',
           {
             selector: TRPC_VALEUR,
-            message: `@trpc/server en valeur seulement dans src/trpc/trpc.ts : une action y prend sa base et TRPCError ; un type s'importe par import type (${API} § Procédures)`,
+            message: `@trpc/server en valeur seulement dans src/trpc/trpc.ts : importer la procédure de base et TRPCError de là ; un type, par import type (${PROCEDURES})`,
           },
         ],
       },
@@ -445,10 +524,7 @@ function trpc({ S, fichiers }) {
       ignores: [`${S}**/*.{data,jobs,test}.${EXT}`, `${S}features/*/lib/**`],
       plugins,
       rules: {
-        'conventions-ts/handler': [
-          'error',
-          ...HANDLER_FORMES.map((selector) => ({ selector, message: HANDLER })),
-        ],
+        'conventions-ts/handler': ['error', ...HANDLER_FORMES],
       },
     },
     {
@@ -465,7 +541,7 @@ function trpc({ S, fichiers }) {
               {
                 group: ['**/trpc/trpc', '**/trpc/trpc.*'],
                 importNamePattern: '^(\\w+Procedure|createTRPCRouter)$',
-                message: `une procédure naît dans son fichier d'action, jamais dans un .data.ts, un .jobs.ts ni un lib/ (${API} § Procédures)`,
+                message: `une procédure naît dans son fichier d'action, jamais dans un .data.ts, un .jobs.ts ni un lib/ : la déclarer dans le fichier de sa clé, qui appelle ce code (${PROCEDURES})`,
               },
             ],
           },
@@ -475,8 +551,98 @@ function trpc({ S, fichiers }) {
   ];
 }
 
+const SANS_TESTS = [`**/*.test.${EXT}`, '**/__tests__/**'];
+
+/** api : un `fetch` sans `signal` dans ses options attend un tiers lent sans fin (API10:2023). */
+function delai(fichiers) {
+  return {
+    name: 'conventions-ts/delai',
+    files: [fichiers],
+    ignores: SANS_TESTS,
+    plugins: { 'conventions-ts': local() },
+    rules: {
+      // Sans options, ou des options écrites sur place sans `signal` ; celles d'un helper
+      // (`fetch(url, outbound(5000))`) ou d'une variable restent à la relecture.
+      'conventions-ts/delai': [
+        'error',
+        ...[
+          "CallExpression[callee.name='fetch'][arguments.length<2]",
+          "CallExpression[callee.name='fetch'][arguments.1.type='ObjectExpression']:not(:has(Property[key.name='signal']))",
+        ].map((selector) => ({
+          selector,
+          message: `un appel sortant porte son délai : fetch(url, { signal: AbortSignal.timeout(10_000) }), ou le helper du projet qui le pose (${ref('profils/api.md', 'Accès aux données')})`,
+        })),
+      ],
+    },
+  };
+}
+
+const UI_NEXT = ref('profils/next.md', 'UI et tests');
+/**
+ * next : le design de Tailwind 4 tenu par @shadcn/lint (les tokens du CSS du projet, ses
+ * primitives) ; une primitive de components/ui/ se restyle, le reste les compose.
+ */
+function design(S) {
+  const { plugin: shadcn } = charger('@shadcn/lint');
+  return [
+    {
+      name: 'conventions-ts/design',
+      files: [`${S}{app,features,components}/**/*.tsx`],
+      plugins: { shadcn },
+      settings: {
+        shadcn: { note: `Lire le DESIGN.md du projet : ses primitives, les tokens de son CSS (${UI_NEXT})` },
+      },
+      rules: {
+        'shadcn/no-raw-colors': 'error',
+        'shadcn/no-arbitrary-values': 'error',
+        'shadcn/no-unknown-classes': 'error',
+        'shadcn/no-inline-styles': 'error',
+        'shadcn/require-static-classes': 'error',
+        'shadcn/no-restyle': ['error', { allow: ['layout'] }],
+      },
+    },
+    {
+      name: 'conventions-ts/design-primitives',
+      files: [`${S}components/ui/**/*.tsx`],
+      rules: { 'shadcn/no-restyle': 'off' },
+    },
+  ];
+}
+
+const UI_EXPO = ref('profils/expo.md', 'UI, tests et secrets');
+const PALETTE =
+  '/\\b(bg|text|border|ring|fill|stroke|shadow|placeholder|tint|from|via|to|divide|outline|decoration)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]/';
+/** expo : une couleur vient du thème (NativeWind sur Tailwind 3 : sa palette reste ouverte). */
+function couleurs(fichiers) {
+  const exception = `une exception que le DESIGN.md du projet nomme : eslint-disable-next-line et sa raison (${UI_EXPO})`;
+  return {
+    name: 'conventions-ts/couleurs',
+    files: [fichiers],
+    ignores: SANS_TESTS,
+    plugins: { 'conventions-ts': local() },
+    rules: {
+      'conventions-ts/couleurs': [
+        'error',
+        ...['Literal[value=PALETTE]', 'TemplateElement[value.raw=PALETTE]'].map((forme) => ({
+          selector: forme.replace('PALETTE', PALETTE),
+          message: `une couleur du thème (bg-card, text-muted-foreground…), jamais la palette de Tailwind ; ${exception}`,
+        })),
+        ...[
+          'Literal[value=/^(#[0-9a-fA-F]{3,8}$|(rgb|hsl)a?\\()/]',
+          // Une valeur arbitraire de Tailwind : `bg-[#1e293b]`, `text-[rgb(0,0,0)]`.
+          'Literal[value=/-\\[(#|(rgb|hsl)a?\\()/]',
+          'TemplateElement[value.raw=/(rgb|hsl)a?\\(|-\\[#/]',
+        ].map((selector) => ({
+          selector,
+          message: `une couleur du thème : une classe, ou le hook du thème pour une prop (tintColor, SVG), jamais un code en dur ; ${exception}`,
+        })),
+      ],
+    },
+  };
+}
+
 const OBSERVABILITE = 'lib/observability';
-const JOURNAL = `le journal et Sentry passent par src/${OBSERVABILITE}/ (${API} § Erreurs et journal)`;
+const JOURNAL = `le journal et Sentry passent par src/${OBSERVABILITE}/ : importer son logger, ou y ajouter la fonction qui manque (${ERREURS})`;
 // Un `.catch` qui ne lit pas l'erreur (`() => undefined`, `() => ''`) ou ne fait rien
 // (`(e) => {}`) : la promesse rejetée s'éteint sans trace. Échappent au sélecteur, et restent à la
 // relecture : `.catch(noop)`, `.then(ok, () => {})`, un paramètre lu nulle part.
@@ -484,11 +650,10 @@ const CATCH_MUET =
   "CallExpression[callee.property.name='catch'] > :function:matches([params.length=0], [body.type='BlockStatement'][body.body.length=0])";
 
 /**
- * Les règles de comportement du code serveur (profils/api.md § Erreurs et journal), après conventions() dans le
- * lint de chaque paquet du serveur : le journal et Sentry par le seul `lib/observability/` du
- * paquet, une valeur levée est une `Error` (sa cause gardée dans un bloc `catch`), ni `catch`
- * vide ni `.catch` qui ignore l'erreur, une directive `eslint-disable` nomme sa règle, porte sa
- * raison et sert.
+ * Les règles de comportement du code serveur (profils/api.md § Erreurs et journal), après
+ * conventions() dans le lint de chaque paquet du serveur : le journal et Sentry par le seul
+ * `lib/observability/` du paquet, une `Error` levée dans un bloc `catch` garde sa cause, ni `catch`
+ * vide ni `.catch` qui ignore l'erreur. Une valeur levée qui n'est pas une `Error` : `strict`.
  * @param {{ dir: string, src?: string }} options comme conventions().
  */
 export function comportement({ dir, src = 'src' } = {}) {
@@ -516,19 +681,6 @@ export function comportement({ dir, src = 'src' } = {}) {
       },
     },
     {
-      name: 'conventions-ts/erreurs',
-      files: [`${src}/**/*.{ts,tsx}`],
-      languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: dir } },
-      rules: {
-        // Une chaîne ou un objet levé perd sa pile. Un `unknown` se relève tel quel : l'erreur
-        // attrapée, ou celle qu'un traducteur reçoit et ne traduit pas.
-        '@typescript-eslint/only-throw-error': ['error', { allowThrowingAny: false }],
-        '@typescript-eslint/prefer-promise-reject-errors': 'error',
-        // Un `return promesse` dans un `try` échappe à son `catch` ; ailleurs, libre.
-        '@typescript-eslint/return-await': ['error', 'error-handling-correctness-only'],
-      },
-    },
-    {
       name: 'conventions-ts/catch',
       files: [fichiers],
       plugins,
@@ -544,19 +696,9 @@ export function comportement({ dir, src = 'src' } = {}) {
           {
             selector: CATCH_MUET,
             message:
-              "un .catch lit l'erreur, puis la rapporte ou la relève avec sa cause ; un repli voulu porte sa directive et sa raison (conventions-ts, profils/api.md § Erreurs et journal)",
+              `un .catch lit l'erreur, puis la rapporte ou la relève avec sa cause ; un repli voulu porte sa directive et sa raison (${ERREURS})`,
           },
         ],
-      },
-    },
-    {
-      name: 'conventions-ts/directives',
-      files: [fichiers],
-      plugins,
-      linterOptions: { reportUnusedDisableDirectives: 'error' },
-      rules: {
-        'conventions-ts/require-description': 'error',
-        'conventions-ts/no-unlimited-disable': 'error',
       },
     },
   ];

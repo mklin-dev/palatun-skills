@@ -14,13 +14,12 @@ function depot(fichiers) {
   const dir = mkdtempSync(path.join(tmpdir(), 'check-agents-'));
   execFileSync('git', ['init', '-q'], { cwd: dir });
   mkdirSync(path.join(dir, '.agents/skills'), { recursive: true });
-  mkdirSync(path.join(dir, '.claude/rules'), { recursive: true });
+  const installe = path.join(dir, 'node_modules/@palatun/conventions-ts');
+  mkdirSync(path.dirname(installe), { recursive: true });
+  symlinkSync(PAQUET, installe);
   symlinkSync(PAQUET, path.join(dir, '.agents/skills/conventions-ts'));
-  symlinkSync(
-    '../../.agents/skills/conventions-ts/SKILL.md',
-    path.join(dir, '.claude/rules/conventions-ts.md'),
-  );
-  for (const [f, contenu] of Object.entries({ 'AGENTS.md': '# Projet\n', ...fichiers })) {
+  const racine = '# Projet\n\n@node_modules/@palatun/conventions-ts/socle.md\n';
+  for (const [f, contenu] of Object.entries({ 'AGENTS.md': racine, '.gitignore': 'node_modules\n', ...fichiers })) {
     mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
     writeFileSync(path.join(dir, f), contenu);
   }

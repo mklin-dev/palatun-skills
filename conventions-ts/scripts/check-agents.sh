@@ -28,10 +28,17 @@ for f in $agents; do
   # 200 lignes au plus : au-delà, l'agent suit moins bien.
   n=$(awk 'END { print NR }' "$f")
   [ "$n" -le 200 ] || err "$f : $n lignes (plafond 200)"
-  # Codex ne connaît pas l'import @chemin.md : un chemin se cite entre backticks.
-  if grep -qE '(^|[[:space:]])@(~|\.|/|[A-Za-z])[^[:space:]`]*\.md' "$f"; then
-    err "$f : import @chemin.md (citer le chemin entre backticks)"
-  fi
+  # Codex ne connaît pas l'import @chemin.md : un chemin se cite entre backticks. Seul le paquet
+  # installé s'importe (Claude Code), et son fichier existe : un import introuvable se saute sans
+  # rien dire.
+  imports=$(grep -oE '(^|[[:space:]])@(~|\.|/|[A-Za-z])[^[:space:]`]*\.md' "$f" | sed 's/^[[:space:]]*@//' || true)
+  for i in $imports; do
+    case "$i" in
+      *node_modules/@palatun/conventions-ts/*)
+        [ -f "$(dirname "$f")/$i" ] || err "$f : @$i introuvable (pnpm install, ou le chemin)" ;;
+      *) err "$f : import @$i (citer le chemin entre backticks)" ;;
+    esac
+  done
   # Codex lit la chaîne, de la racine au dossier, et coupe sans prévenir au-delà de 32 KiB.
   total=0
   d=$(dirname "$f")
@@ -117,16 +124,18 @@ if [ -n "$cites" ]; then
 fi
 set +f
 
-# Chaque skill du projet a son lien Claude ; conventions-ts, sa règle injectée à la place.
+# Chaque skill du projet a son lien Claude ; conventions-ts, l'import de son socle à la place.
 for d in .agents/skills/*/; do
   [ -d "$d" ] || continue
   n=$(basename "$d")
   [ -f "$d/SKILL.md" ] || err "$d sans SKILL.md"
   if [ "$n" = conventions-ts ]; then
-    { [ -L .claude/rules/conventions-ts.md ] && [ -f .claude/rules/conventions-ts.md ]; } ||
-      err ".claude/rules/conventions-ts.md : lien vers ../../.agents/skills/conventions-ts/SKILL.md attendu"
+    grep -qE '(^|[[:space:]])@[^[:space:]`]*node_modules/@palatun/conventions-ts/socle\.md' AGENTS.md 2>/dev/null ||
+      err "AGENTS.md : importer le socle, @node_modules/@palatun/conventions-ts/socle.md (setup.md § La doc du projet)"
+    { [ ! -e .claude/rules/conventions-ts.md ] && [ ! -L .claude/rules/conventions-ts.md ]; } ||
+      err ".claude/rules/conventions-ts.md à retirer : l'AGENTS.md de la racine importe le socle"
     { [ ! -e .claude/skills/conventions-ts ] && [ ! -L .claude/skills/conventions-ts ]; } ||
-      err ".claude/skills/conventions-ts à retirer : sa règle l'injecte déjà"
+      err ".claude/skills/conventions-ts à retirer : l'AGENTS.md importe déjà ses règles"
     continue
   fi
   { [ -L ".claude/skills/$n" ] && [ -f ".claude/skills/$n/SKILL.md" ]; } ||

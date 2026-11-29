@@ -32,7 +32,7 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | Pas `trpcMiddleware`, `onError` du handler | `references/api-socle.md` § Observabilité | tarball `@sentry/core@11.12.0` `build/esm/trpc.js` · https://trpc.io/docs/server/error-handling · tarball `@hono/trpc-server@0.4.2` `dist/index.js` (`...rest` transmis) |
 | `@trpc/tanstack-react-query` | `references/expo-socle.md` § Le client de l'API | https://trpc.io/docs/client/tanstack-react-query/setup · https://trpc.io/docs/client/react |
 | Better Auth sur Hono | `references/api-socle.md` § Auth | https://better-auth.com/docs/integrations/hono |
-| Changements additifs | `profils/api.md` § Versions de l'app et tests | https://dev.to/hirodeath/sharing-trpc-v11-types-between-nextjs-and-expo-a-real-world-indie-web-ios-setup-3067 |
+| Changements additifs | `profils/api.md` § Procédures | https://dev.to/hirodeath/sharing-trpc-v11-types-between-nextjs-and-expo-a-real-world-indie-web-ios-setup-3067 |
 | `allowTypeImports` | `setup.md` § ESLint | https://typescript-eslint.io/rules/no-restricted-imports/ |
 | Montées groupées | `references/api-socle.md` § La stack | https://better-auth.com/blog/security-release-2026-11-03 · `npm view @trpc/client@11.28.0 peerDependencies` |
 | CLI `auth` | `references/api-socle.md` § Auth | `npm view @better-auth/cli deprecated` · `npm view auth dist-tags` · https://better-auth.com/docs/concepts/cli |
