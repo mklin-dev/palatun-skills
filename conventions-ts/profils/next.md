@@ -59,6 +59,7 @@ src/
 
 | Règle | Pourquoi | Verrou |
 | --- | --- | --- |
-| Une couleur, un espacement, une classe viennent des tokens du CSS du projet ; seule une primitive de `components/ui/` se restyle | le lint lit les tokens du CSS : https://www.npmjs.com/package/@shadcn/lint (vu sur @shadcn/lint 0) | lint `conventions-ts/design` |
+| Une couleur, un espacement, une classe viennent des tokens du CSS du projet ; seule une primitive de `components/ui/` se restyle ; seul un gabarit de grille (`grid-cols-[…]`) reste en valeur arbitraire | le lint lit les tokens du CSS : https://www.npmjs.com/package/@shadcn/lint (vu sur @shadcn/lint 0) | lint `conventions-ts/design` |
+| Un jeton maison du thème (`text-row`) se déclare aussi à `cn` (`createCn` de `cn/config`, dans `lib/utils.ts`) | sinon `cn` le prend pour une couleur et le jette face à `text-muted-foreground` : https://www.npmjs.com/package/cn § Custom themes (vu sur cn 0.5) | test de `lib/utils` |
 | shadcn n'a pas de commande de mise à jour : `add <composant> --diff`, puis `--overwrite`, git en filet, pas d'outil maison | https://ui.shadcn.com/docs/cli (vu sur shadcn 4) | relecture |
 | Un Server Component async se teste en E2E ; en unitaire : schémas, fonctions pures, accès aux données (connexion injectée), composants client | Vitest ne les rend pas : https://nextjs.org/docs/app/guides/testing/vitest (vu sur next 16) | relecture |

@@ -594,7 +594,8 @@ function design(S) {
       },
       rules: {
         'shadcn/no-raw-colors': 'error',
-        'shadcn/no-arbitrary-values': 'error',
+        // Un gabarit de grille est propre à son écran : Tailwind n'en a pas d'échelle.
+        'shadcn/no-arbitrary-values': ['error', { allow: ['grid-cols-*', 'grid-rows-*'] }],
         'shadcn/no-unknown-classes': 'error',
         'shadcn/no-inline-styles': 'error',
         'shadcn/require-static-classes': 'error',
@@ -604,7 +605,8 @@ function design(S) {
     {
       name: 'conventions-ts/design-primitives',
       files: [`${S}components/ui/**/*.tsx`],
-      rules: { 'shadcn/no-restyle': 'off' },
+      // Les primitives restent telles que shadcn les livre, valeurs arbitraires comprises.
+      rules: { 'shadcn/no-restyle': 'off', 'shadcn/no-arbitrary-values': 'off' },
     },
   ];
 }
