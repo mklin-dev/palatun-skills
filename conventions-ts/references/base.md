@@ -25,8 +25,9 @@
   le chemin.
 - Migrations : `push` en local seulement ; partagé → `generate` + `migrate`, SQL commité, script
   `db:migrate` réellement appelé.
-- Schéma : PK `uuid` générée en base, timestamps avec timezone, `onDelete: cascade`, colonne de
-  tenant sur chaque table métier, unicité préfixée par le tenant, FK indexées. Une contrainte
+- Schéma : PK `uuid` générée en base (celle d'un `create` rejouable vient de l'app :
+  `profils/api.md` § Accès aux données), timestamps avec timezone, `onDelete: cascade`, colonne
+  de tenant sur chaque table métier, unicité préfixée par le tenant, FK indexées. Une contrainte
   unique sur une colonne nullable n'empêche rien (deux NULL passent).
 - Idempotence : la contrainte unique en base garantit le non-doublon ;
   `insert().onConflictDoNothing({ target }).returning()` puis relire si vide. Dans une

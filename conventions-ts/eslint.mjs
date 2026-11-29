@@ -135,7 +135,7 @@ const NEXT_APP =
  */
 function arbre(type) {
   const partage = '{components,hooks,stores,lib}/**';
-  // __tests__/ : les tests co-localisés (SKILL.md § Tests).
+  // __tests__/ : les tests co-localisés (socle.md § Tests et dépendances).
   const dedans = '{components,hooks,lib,__tests__}/**';
   if (type === 'expo') {
     return [partage, 'app/**', 'features/*/*', `features/*/${dedans}`];
