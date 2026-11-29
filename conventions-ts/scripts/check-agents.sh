@@ -57,7 +57,8 @@ done
 # Un renvoi vers le paquet (`conventions-ts, profils/api.md § Squelette`) nomme une section qui existe : le
 # paquet bouge, le dépôt qui le cite l'apprend ici. Lu dans tout fichier texte, sur chaque ligne
 # qui dit `conventions-ts` : un fichier du paquet, nu, sous `references/`, `profils/` ou
-# `conventions-ts/`, puis ` § ` et le titre, entier, abrégé ou coupé par la fin de la ligne.
+# `conventions-ts/`, puis ` § ` et le titre, entier, abrégé ou coupé par la fin de la ligne ;
+# sans section, un chemin `conventions-ts/<fichier>.md` nomme un fichier qui existe.
 # `docs/api.md § …` reste au projet ; la forme inversée (« § Auth de `api.md` ») n'est pas lue.
 # Une migration appliquée ne se retouche pas : un dossier `migrations/` n'est pas lu.
 # `grep -I` (GNU, BSD) saute les binaires ; sans lui, le dire plutôt que de ne rien lire.
@@ -88,6 +89,15 @@ if [ -n "$cites" ]; then
       close(f)
     }
     /conventions-ts/ {
+      # Un chemin du paquet sans section (`conventions-ts/profils/api.md`) : son fichier existe.
+      # Suivi de ` § `, la boucle d après le lit avec sa section.
+      ligne = droit($0)
+      while (match(ligne, /conventions-ts\/((references|profils)\/)?[A-Za-z][A-Za-z-]*\.md/)) {
+        jeton = substr(ligne, RSTART + 15, RLENGTH - 15)
+        ligne = substr(ligne, RSTART + RLENGTH)
+        if (ligne ~ /^`? § /) continue
+        if (!existe(paquet "/" jeton)) print FILENAME ":" FNR " : " jeton ", absent du paquet conventions-ts"
+      }
       reste = droit($0)
       while (match(reste, /(conventions-ts\/)?((references|profils)\/)?[A-Za-z][A-Za-z-]*\.md`? § /)) {
         jeton = substr(reste, RSTART, RLENGTH)
@@ -99,8 +109,10 @@ if [ -n "$cites" ]; then
         if (!lie && avant ~ /[A-Za-z0-9_.\/-]/) continue
         sub(/`? § $/, "", jeton)
         f = paquet "/" jeton
-        if (!existe(f) && jeton !~ /\//) f = paquet "/references/" jeton
-        if (!existe(f) && jeton !~ /\//) f = paquet "/profils/" jeton
+        # Nu, le fichier se cherche aussi sous `references/` et `profils/` ; un chemin
+        # (`conventions-ts/api.md`) se lit tel quel : un fichier déplacé n y est plus.
+        if (!existe(f) && !lie && jeton !~ /\//) f = paquet "/references/" jeton
+        if (!existe(f) && !lie && jeton !~ /\//) f = paquet "/profils/" jeton
         if (!existe(f)) {
           # Nu, le fichier peut être au projet (`AGENTS.md § Git`), et un `references/` à un autre
           # skill : seul un chemin du paquet parle.

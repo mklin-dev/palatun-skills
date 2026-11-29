@@ -232,7 +232,7 @@ reprise d'un dépôt qui l'a>
   dérive. Un `docs/<sujet>.md` se cite par son chemin, jamais en `@import` : Codex ne le connaît
   pas (`scripts/check-agents.sh`) ; seuls les fichiers du paquet s'importent.
 - Un renvoi vers ce skill nomme son fichier et sa section (`conventions-ts, profils/api.md § Squelette`) :
-  le même script refuse une section qui n'existe plus, dans les docs comme dans le code, hors
-  d'un dossier `migrations/`.
+  le même script refuse une section qui n'existe plus, ou un chemin `conventions-ts/<fichier>.md`
+  vers un fichier parti, dans les docs comme dans le code, hors d'un dossier `migrations/`.
 - Vérifier un `AGENTS.md` : `/doctor prompt-audit` (consignes contradictoires, périmées, fichier
   cité absent).

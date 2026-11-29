@@ -79,12 +79,40 @@ test('renvois : une section partie du paquet rougit, avec le fichier et la ligne
   assert.match(sortie, /src\/b\.ts:1 : setup\.md § Choisir le mode/);
   assert.match(sortie, /docs\/c\.md:1 : absent\.md/);
   assert.match(sortie, /Dockerfile:1 : api\.md § Serveur/);
-  assert.match(sortie, /db\/seed\.sql:1 : api\.md § Jobs/);
+  assert.match(sortie, /db\/seed\.sql:1 : api\.md, absent du paquet/);
   assert.match(sortie, /docs\/d\.md:1 : references\/parti\.md/);
   assert.match(sortie, /docs\/e\.md:1 : setup\.md § Organisation/);
   assert.match(sortie, /docs\/f\.md:1 : profils\/api\.md § Une section partie/);
   assert.match(sortie, /docs\/g\.md:1 : profils\/parti\.md/);
   assert.equal(sortie.match(/❌/g).length, 9, sortie);
+});
+
+test('renvois : un chemin du paquet sans section nomme un fichier qui existe', () => {
+  const sains = depot({
+    'docs/a.md': [
+      'Le profil : `.agents/skills/conventions-ts/profils/api.md` ; le socle : `conventions-ts/socle.md`.',
+      'Installé : `node_modules/@palatun/conventions-ts/archi.md`, et le script `conventions-ts/scripts/check-agents.sh`.',
+    ].join('\n'),
+  });
+  const ok = controle(sains);
+  assert.equal(ok.code, 0, ok.sortie);
+
+  const dir = depot({
+    'docs/a.md': 'Les règles : `.agents/skills/conventions-ts/api.md` ; ce qui suit prime.\n',
+    'docs/b.md': '## Écarts à `conventions-ts/api.md`\n',
+    'src/c.ts': '// en pause (`conventions-ts/mobile.md`) : pas de rafale\nexport {};\n',
+    'docs/d.md': 'Voir `conventions-ts/references/parti.md`.\n',
+    // Avec une section : le chemin cité compte, pas le fichier du même nom rangé ailleurs.
+    'docs/e.md': 'Voir `conventions-ts/api.md` § Squelette.\n',
+  });
+  const { code, sortie } = controle(dir);
+  assert.equal(code, 1, sortie);
+  assert.match(sortie, /docs\/a\.md:1 : api\.md, absent du paquet/);
+  assert.match(sortie, /docs\/b\.md:1 : api\.md, absent du paquet/);
+  assert.match(sortie, /src\/c\.ts:1 : mobile\.md, absent du paquet/);
+  assert.match(sortie, /docs\/d\.md:1 : references\/parti\.md, absent du paquet/);
+  assert.match(sortie, /docs\/e\.md:1 : api\.md, absent du paquet/);
+  assert.equal(sortie.match(/❌/g).length, 5, sortie);
 });
 
 test('renvois : un awk qui échoue arrête le contrôle, jamais un vert', () => {
