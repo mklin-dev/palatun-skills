@@ -26,10 +26,6 @@ Sentry.init({
   - Côté API, `databaseQueryData: false` dans `dataCollection` : sinon les spans emportent les
     valeurs des requêtes SQL (vu sur @sentry/core 11).
 
-- **L'organisation en région de données UE** (Francfort), fixée à sa création et jamais changée
-  ensuite : événements, sourcemaps et sauvegardes y restent ; comptes, réglages et support
-  restent aux États-Unis (vérifié le 2026-11-24). Le contrat de traitement (DPA) signé, Seer (l'IA
-  de Sentry) coupé.
 - **Production seulement** : jamais de DSN dans un `.env` local : un poste qui l'a envoie dès qu'il lance un build de prod (`next build && next start` tourne en `production` et passe le filet `enabled`). Tester en local : ce build, le DSN posé dans le shell **au build** (`NEXT_PUBLIC_` est inliné) ; `next dev` n'envoie rien. Variante : un `if` autour de l'init quand d'autres branchements en dépendent.
 - Hors de `dataCollection`, une clé absente est volontaire : ne rien ajouter. Replay et profiling
   sont opt-in : ne pas les ajouter suffit. Dans `dataCollection` (SDK 11), l'inverse : une clé
