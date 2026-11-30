@@ -12,13 +12,14 @@ Pour chaque constat, essaie de le réfuter :
 2. le scénario est atteignable : une entrée ou un état réel y mène (pas une valeur que le typage
    ou une vérification en amont exclut) ;
 3. la règle ou la ligne de spec citée existe, dit bien cela, et vaut pour ce chemin ;
-4. le défaut vient du diff, ou le diff l'aggrave.
+4. le défaut vient du diff, ou le diff l'aggrave ; dans un audit (`spec.md` s'ouvre sur « Audit
+   sans base »), tout le code du lot compte.
 
 Rends une ligne par constat, avec la ligne qui le montre :
 - `CONFIRMED` : l'entrée ou l'état qui le déclenche, et l'effet faux ;
 - `PLAUSIBLE` : le mécanisme est réel, le déclencheur incertain (timing, environnement, config) ;
 - `réfuté` : la raison en une ligne ;
-- `préexistant` : hors du diff ;
+- `préexistant` : hors du diff ; dans un audit, hors du lot ;
 - `à trancher` : un choix produit ou de design, avec les options et ta recommandation.
 
 Ne rejette pas un constat parce qu'il est inhabituel : c'est la première cause des vrais bugs

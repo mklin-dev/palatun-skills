@@ -57,7 +57,8 @@ Ce que le diff laisse derrière lui, chaque point avec la retouche proposée et 
 
 ## Ce qui ne se rapporte pas
 
-- un défaut antérieur au diff, sauf si le diff l'aggrave ou le rend atteignable ;
+- un défaut antérieur au diff, sauf si le diff l'aggrave ou le rend atteignable ; dans un audit
+  (`spec.md` s'ouvre sur « Audit sans base »), le lot est le code existant : il se rapporte ;
 - le style et le goût ; un interdit écrit d'un `DESIGN.md` n'est pas du goût ;
 - ce que le typage, le lint ou les tests du projet attrapent déjà ;
 - une inquiétude sans scénario ; un scénario au déclencheur incertain (timing, environnement) se

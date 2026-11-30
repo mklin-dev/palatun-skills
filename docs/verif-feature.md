@@ -3,7 +3,8 @@
 # ✅ verif-feature
 
 Prouver au lieu d'affirmer : Claude vérifie une partie ou une branche finie et rend un bilan qui
-dit si elle est prête.
+dit si elle est prête. Il audite aussi du code déjà là, une feature ou une app entière, contre
+les mêmes règles : « audite la feature X ».
 
 <img src="img/verif-etapes.svg" alt="Les étapes : préparer, simplifier, prouver (toujours) et relire en même temps, corriger, bilan" width="100%">
 

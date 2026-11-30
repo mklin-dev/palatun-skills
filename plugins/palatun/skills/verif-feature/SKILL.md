@@ -1,6 +1,6 @@
 ---
 name: verif-feature
-description: Use when a feature, fix, branch or part of a chantier is finished, before a push, PR or merge, or when asked to check the work — « vérifie la feature », « code review », « audit avant merge », « audit complet », « tout est bon et clean », « pas de superflu », « passe qualité », « montre l'avant/après ». Not for a spec or plan before code, nor a project audit.
+description: Use when a feature, fix, branch or part of a chantier is finished, before a push, PR or merge, or to check or audit code — « vérifie la feature », « code review », « audit avant merge », « audite la feature X », « tout est bon et clean », « pas de superflu », « passe qualité », « montre l'avant/après ». Not for a spec or plan before code, nor an audit of the CI or the docs.
 ---
 
 # verif-feature — vérifier avant PR ou merge
@@ -41,6 +41,13 @@ détachée (`git switch --detach`), jamais sur la branche vérifiée, puis `git 
 simplifications, mise à jour de la branche et description de sa PR : au bilan, en propositions.
 Avant un push sur la branche d'un autre, `git fetch` : sa pointe a bougé depuis la vérif →
 arrêt, le dire.
+
+**Audit** d'un code existant (« audite la feature X », une app entière ; sans diff à relire) : la
+lecture seule, un lot par dossier de feature (une app : un lot par feature, à la suite, un seul
+bilan), par `prepare.sh <dossier> --sans-base -- <chemins>` : le lot est le contenu entier des
+chemins, lockfiles exclus ; `spec.md` s'ouvre sur « Audit sans base », puis la demande ; relecteur
+neuf quelle que soit la taille ; ②, ③ points 1 et 4, ⑤ sautent ; un défaut antérieur se rapporte
+(`references/relecture.md`, § Ce qui ne se rapporte pas).
 
 ## ① Préparer
 
@@ -110,7 +117,8 @@ sinon un sous-agent neuf au modèle `opus`, à qui le brief interdit d'écrire. 
 absolus de `references/relecture.md`, du dossier de travail (`verif.diff`, `commits.txt`,
 `spec.md`, et `verif.out`, rempli pendant sa relecture) et des règles (du code TS : le socle de
 `conventions-ts` et le profil de chaque dossier touché, dont il juge les lignes `relecture` et
-celles que le lint du projet ne pose pas, toutes sans `type`), plus la grille d'une étape
+celles que le lint du projet ne pose pas, toutes sans `type`, et les `references/` que le socle et le profil
+citent, en-tête compris, pour ce que touche le lot), plus la grille d'une étape
 `En plus` qui relit (son effet : `references/relecture.md`, en tête) ; jamais un agent de plus,
 et la contre-vérification reste la même. Pas le `/code-review` intégré (ni spec ni messages de
 commit, constats vérifiés seulement en `max`) ; à la demande, un second avis sur les bugs.
@@ -127,7 +135,7 @@ chaque constat bloquant ou important (pas les `Nit:`) se prouve :
   neuf au modèle `opus`, avec le chemin absolu de `references/contre-verification.md`, le dossier
   de travail et l'arbre relu.
 
-Puis `git status` : un fichier neuf laissé dans le dépôt passe au dossier de travail (`mv`) avant
+Puis `git status` : un fichier neuf laissé dans le dépôt (absent de `perimetre.txt`) passe au dossier de travail (`mv`) avant
 ⑤, nommé au bilan ; un fichier suivi modifié : arrêt, le dire.
 
 Pendant ces agents, le reste avance (la dernière partie : la PR, ③ vert, si les règles l'ouvrent ;

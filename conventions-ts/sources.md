@@ -37,6 +37,7 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | Montées groupées | `references/api-socle.md` § La stack | https://better-auth.com/blog/security-release-2026-11-03 · `npm view @trpc/client@11.28.0 peerDependencies` |
 | CLI `auth` | `references/api-socle.md` § Auth | `npm view @better-auth/cli deprecated` · `npm view auth dist-tags` · https://better-auth.com/docs/concepts/cli |
 | Plugins de Better Auth | `references/api-socle.md` § Auth | https://better-auth.com/docs/plugins/email-otp · https://better-auth.com/docs/plugins/organization · https://better-auth.com/docs/plugins/bearer |
+| `aria-*` plutôt qu'`accessibilityState` | `references/expo-socle.md` § Accessibilité | tarball `react-native-web@0.21.4` `dist/modules/createDOMProps/index.js` (lit `aria-checked`, jamais `accessibilityState`) |
 | Lien tRPC | `references/expo-socle.md` § Le client de l'API | https://trpc.io/docs/client/links/httpBatchStreamLink · https://trpc.io/docs/client/links/httpBatchLink |
 | `uuidv7()` | `references/base.md` | https://www.postgresql.org/docs/18/functions-uuid.html |
 | Middlewares Hono, arrêt propre | `references/api-socle.md` § Serveur | https://hono.dev/docs/middleware/builtin/cors · https://hono.dev/docs/getting-started/nodejs |
