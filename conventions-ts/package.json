@@ -1,6 +1,6 @@
 {
   "name": "@palatun/conventions-ts",
-  "version": "1.0.62",
+  "version": "1.0.63",
   "description": "Conventions TypeScript partagées : le skill pour les agents, le lint commun.",
   "repository": {
     "type": "git",
@@ -11,12 +11,17 @@
     "*.md",
     "!sources.md",
     "*.mjs",
+    "plop/",
     "profils/",
     "references/",
     "scripts/"
   ],
   "exports": {
-    "./eslint": "./eslint.mjs"
+    "./eslint": "./eslint.mjs",
+    "./plop": "./plop/api.mjs"
+  },
+  "bin": {
+    "conventions-ts-new-check": "plop/check.mjs"
   },
   "scripts": {
     "test": "node --test 'tests/*.test.mjs'"
@@ -32,9 +37,16 @@
     "eslint": "^9.35 || ^10"
   },
   "devDependencies": {
+    "@trpc/server": "11.28.1",
+    "@types/node": "24.19.2",
     "eslint": "9.39.5",
+    "eslint-import-resolver-typescript": "4.4.5",
     "eslint-plugin-import": "2.32.0",
+    "knip": "6.49.0",
+    "plop": "4.0.5",
+    "prettier": "3.9.10",
     "tailwindcss": "4.3.5",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.0"
   }
 }

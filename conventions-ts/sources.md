@@ -85,3 +85,4 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | Traces, propagation, `databaseQueryData` | `references/sentry.md` | https://sentry.io/pricing/ · tarball `@sentry/react-native@8.36.0` `dist/js/tracing/reactnativetracing.js` · tarball `@sentry/core@11.17.0` `build/types/types/datacollection.d.ts` |
 | Push sans Expo | `references/api-socle.md` § Jobs | https://docs.expo.dev/push-notifications/sending-notifications-custom/ |
 | Pinning, attestation | `references/api-socle.md` § La stack | https://cheatsheetseries.owasp.org/cheatsheets/Pinning_Cheat_Sheet.html · https://github.com/OWASP/maswe (MASWE-0056) |
+| knip : `!`, `x.web.tsx`, plugin Next | `setup.md` § knip | https://knip.dev/features/production-mode · tarball `knip@6.49.0` `dist/plugins/next/index.js` (`enablers`), `dist/constants.js` · essai sur une app Expo (fichiers `.web.tsx` signalés sans le bloc `entry`) |

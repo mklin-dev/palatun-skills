@@ -1,0 +1,5 @@
+import { orgProcedure } from '{{toSrc}}trpc/trpc.ts';
+import { {{dataFn}} } from './{{action}}.data.ts';
+
+// {{key}} : ce qu'elle rend ou fait, en une ligne ; son test d'isolation, le registre le cite.
+export const {{exportName}} = orgProcedure.{{kind}}(({ ctx }) => {{dataFn}}(ctx.db, ctx.actor));

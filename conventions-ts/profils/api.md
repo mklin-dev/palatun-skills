@@ -2,7 +2,7 @@
 
 Les règles de `packages/api/src` (§ Erreurs et journal : de chaque paquet du serveur), en plus de
 `socle.md`. Créer l'API ou toucher à son socle (imports, schémas Zod, `trpc.ts`, auth, journal,
-jobs, fichiers, tests de structure de `root.test.ts`) : `references/api-socle.md`. `APIn:2023` :
+jobs, fichiers, tests de structure, générateur) : `references/api-socle.md`. `APIn:2023` :
 le risque n de l'OWASP, https://api-security.owasp.org/editions/2023/en/0x11-t10/.
 
 ## Squelette
@@ -25,7 +25,8 @@ packages/api/src/
 | Un fichier hors de cet arbre est refusé ; deux niveaux au plus sous une feature | un fichier par procédure, le SQL à part : https://github.com/documenso/documenso/tree/main/packages/trpc/server | lint `conventions-ts/arbre` |
 | Une feature n'importe pas une autre ; `lib/` et `trpc/` n'importent aucune feature | le chemin d'une requête ne dépend d'aucune feature | lint `import/no-restricted-paths` |
 | La clé suit le chemin : `members/set-role.ts` → `team.members.setRole`, seul export `teamMembersSetRole` ; le verbe seul, le dossier dit la ressource ; un nom nu est une action | la clé lue dans Sentry ou le journal donne le fichier | test `root.test.ts` |
-| Une feature neuve copie la feature de référence de l'`AGENTS.md` du projet, complète ; une règle du projet qui change la corrige dans la même PR | https://www.thoughtworks.com/radar/techniques/anchoring-coding-agents-to-a-reference-application | relecture |
+| Une feature naît par `pnpm new:feature`, une procédure par `pnpm new:procedure`, jamais à la main | ils écrivent la forme que tiennent le lint, knip et les tests de structure, routeur et registre compris : `references/api-socle.md` § Le générateur | relecture |
+| Une feature neuve suit la feature de référence de l'`AGENTS.md` du projet, complète ; une règle du projet qui change la corrige dans la même PR | https://www.thoughtworks.com/radar/techniques/anchoring-coding-agents-to-a-reference-application | relecture |
 
 ## Procédures
 

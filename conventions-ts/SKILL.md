@@ -58,9 +58,10 @@ typescript-eslint a les siens.
 - `profils/api.md` · `profils/expo.md` · `profils/next.md` : le profil d'une API maison, d'une
   app Expo, d'une app Next.
 - `archi.md` : l'organisation d'une app par feature, à lire avant d'en ranger une.
-- `setup.md` : socle d'un projet, tsconfig, lint, `AGENTS.md` et docs d'un projet.
+- `setup.md` : socle d'un projet, tsconfig, lint, knip, `AGENTS.md` et docs d'un projet.
 - `references/` : Sentry, pnpm, la base, socle d'une API, d'une app Expo et d'une app Next, cas rares de React.
 - `eslint.mjs` : le lint commun (`setup.md` § ESLint).
+- `plop/` : le générateur d'une API maison (`references/api-socle.md` § Le générateur).
 - `sources.md` : d'où vient chaque règle des fichiers d'un type ; dans le dépôt du skill, pas
   dans le paquet installé.
 

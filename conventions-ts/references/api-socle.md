@@ -1,7 +1,7 @@
 # API maison — le socle
 
 > Lu à la création d'une API et avant de toucher à son socle (stack, `trpc.ts`, organisations,
-> auth, serveur, journal et Sentry, jobs, fichiers, tests de structure), sur renvoi de
+> auth, serveur, journal et Sentry, jobs, fichiers, tests de structure, générateur), sur renvoi de
 > `profils/api.md`, qui porte les règles de tous les jours. Les organisations, les jobs et les
 > fichiers ne se posent que si l'app en a.
 
@@ -323,6 +323,32 @@ qu'une fois chargées) et vérifie d'abord que la liste n'est pas vide (vu sur @
   `UNAUTHORIZED`, sauf une liste `PUBLIC` écrite dans le test. Rougissent : une procédure neuve
   sur `publicProcedure`, et une qui valide son input avant l'auth (`.input()` posé avant la base
   protégée), qui répondrait `BAD_REQUEST` à un inconnu.
+- **L'isolation par feature** : chaque feature a, dans un de ses `*.db.test.ts`,
+  `describe('<clé>, isolation en lecture')` et `… en écriture` ; un bloc sans objet entre dans
+  la liste `SANS_ISOLATION` du test, avec sa raison.
+
+`trpc/isolation.ts`, le registre, tenu par `trpc/isolation.test.ts` : chaque procédure y cite
+`<fichier sous src/> › <titre du it>`, le test sur base qui prouve qu'elle reste dans l'org de
+l'en-tête, ou, hors `orgProcedure` seulement, `exempt` et sa raison. Rougissent : une procédure
+sans entrée, une entrée sans procédure, un titre absent ou qui ne tourne pas (`it.todo`,
+`it.skip`, lus sur l'arbre de syntaxe). knip : `"!src/trpc/isolation.ts!"` dans le `project`.
+
+## Le générateur
+
+- **Au projet** : `plop` en devDependency, un `plopfile.mjs` à la racine,
+  `export default (plop) => api(plop, { src: 'packages/api/src', db: '@<scope>/db' })` (`api` de
+  `@palatun/conventions-ts/plop` ; `db`, le module du type `Tx`), et trois scripts :
+  `new:feature` (`plop feature`), `new:procedure` (`plop procedure`) et `new:check`
+  (`conventions-ts-new-check`), ce dernier dans `verif`.
+- **Ce qu'il lit** : le code au Prettier `singleQuote: true` (les retouches cherchent `'`),
+  `Actor` exporté par `trpc/trpc.ts`, et le registre en sections `// ── <feature>` séparées
+  d'une ligne vide.
+- **`new:procedure`** écrit l'action, son `.data.ts`, qui lève `NOT_IMPLEMENTED` jusqu'à sa
+  requête, sa clé au routeur, son entrée au registre et un `it.todo` dans le bloc d'isolation : la
+  structure reste rouge jusqu'au vrai test. Le SQL que plusieurs actions partagent remonte au
+  `.data.ts` de la ressource.
+- **`new:check`** les prouve sur une copie du dépôt, avec `tsc`, `eslint`, `knip` et `vitest` du
+  `node_modules/.bin` de la racine ; ses étapes : en tête de `plop/check.mjs`.
 
 ## Le lint
 

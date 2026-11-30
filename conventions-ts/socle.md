@@ -80,4 +80,5 @@ Chacune passe, sortie visible (les commandes : l'`AGENTS.md` du projet, § Comma
 2. `lint --max-warnings 0` : `exhaustive-deps`, `incompatible-library` et `unsupported-syntax`
    sont en `warn` (vu sur eslint-plugin-react-hooks 7).
 3. `test` ; sans test sur le chemin touché, le dire.
-4. `build`.
+4. `knip`, ses deux passes (`setup.md` § knip).
+5. `build`.

@@ -11,8 +11,9 @@ Ce que chaque projet porte ; un écart s'écrit dans son `AGENTS.md`, avec sa ra
 - **Prettier**, dès qu'un humain écrit aussi dans le dépôt : son éditeur et l'agent sortent le
   même format, et un diff ne montre que le vrai changement.
 - **Le paquet** de ce skill, et l'`AGENTS.md` : § La doc du projet.
-- **Un script `verif`** dans `package.json` (typecheck, lint, tests, `format:check` s'il y a
-  Prettier, et `sh .agents/skills/conventions-ts/scripts/check-agents.sh` là où le paquet est
+- **knip** : § knip.
+- **Un script `verif`** dans `package.json` (typecheck, lint, tests, `knip`, `format:check` s'il
+  y a Prettier, et `sh .agents/skills/conventions-ts/scripts/check-agents.sh` là où le paquet est
   installé) : la vérif d'avant PR tient en une commande, le même nom partout, lancée sur le
   poste ; la CI ne la rejoue que là où personne ne la lance (`ci-setup` § La cible), une étape
   par commande. Pas de hooks git : ils refaisaient le lint de `verif` ; un dépôt qui en a perd
@@ -113,6 +114,34 @@ d'eux, sans `eslint-plugin-react-compiler` en plus.
 `eslint-suppressions.json` (`eslint --suppress-rule <règle>`, l'outil d'ESLint pour ça) ; le code
 neuf la suit, et une retouche vide le gel du fichier qu'elle touche
 (`eslint --prune-suppressions`).
+
+## knip
+
+Un fichier, un export, un type ou une dépendance que plus rien n'utilise : `knip`
+(https://knip.dev), épinglé, `knip.json` à la racine, lancé par `verif` en deux passes,
+`"knip": "knip && knip --production --include files"` ; la seconde, sans les tests, voit un
+fichier que seuls ses tests importent (un routeur retiré de `root.ts`).
+
+Le plugin du framework trouve les entrées, sinon les `exports`, `main` et scripts du
+`package.json` ; chaque app ou paquet pose son `project`, un motif fini par `!` valant aussi pour
+la seconde passe (vu sur knip 6) :
+
+| Type | Son bloc | Pourquoi |
+| --- | --- | --- |
+| `api`, `lib` | `"project": ["src/**/*.ts!"]` | |
+| `expo` | `"entry": ["src/**/*.{web,ios,android,native}.{ts,tsx}!"]`, `"project": ["src/**/*.{ts,tsx,css}!"]`, `"ignoreExportsUsedInFile": true` | knip ne suit pas `x.web.tsx`, que Metro prend pour `./x` (vu sur knip 6) ; un `export` sur ce que son fichier utilise n'est pas du code mort |
+| `next` | `"project": ["src/**/*.{ts,tsx,css}!"]`, `"ignoreExportsUsedInFile": true`, plus `"next": true` sur vinext | comme `expo` ; sans la dépendance `next`, son plugin dort (vu sur knip 6) |
+
+`src/` y vaut le `src` passé à `conventions()` (à la racine : ses dossiers,
+`{app,components,features,hooks,lib}/**`) ; un dossier de code hors de lui (le `worker/` d'une
+app Workers) entre au même `project`.
+
+Au projet : un monorepo, un bloc par paquet sous `workspaces`, une app hors des workspaces dans
+`ignore` ; une aide que seuls des tests
+importent, `"!<chemin>!"` dans son `project` ; un fichier généré, `ignore` ; un faux positif,
+`ignoreBinaries`, `ignoreDependencies` ou le plugin coupé, sa raison dans l'`AGENTS.md`. La PR qui
+installe knip vide ses constats ; un genre à plus de 20 constats passe en
+`"rules": { "<genre>": "warn" }`, son retour en `error` tenu par une issue.
 
 ## La doc du projet
 

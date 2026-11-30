@@ -1,0 +1,6 @@
+// {{key}} : ce que porte la feature, en une ligne.
+// Une procédure par fichier, sous sa ressource ; la clé d'après son chemin
+// (conventions-ts, profils/api.md § Squelette). `pnpm new:procedure` les ajoute.
+import type { TRPCRouterRecord } from '@trpc/server';
+
+export const {{router}} = {} satisfies TRPCRouterRecord;

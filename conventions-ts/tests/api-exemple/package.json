@@ -1,0 +1,41 @@
+{
+  "name": "api-exemple",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#db": "./src/lib/db/db.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "knip": "knip && knip --production --include files",
+    "format:check": "prettier --check src",
+    "new:feature": "plop feature",
+    "new:procedure": "plop procedure",
+    "new:check": "conventions-ts-new-check"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
+  },
+  "dependencies": {
+    "@trpc/server": "*"
+  },
+  "devDependencies": {
+    "@palatun/conventions-ts": "*",
+    "@types/node": "*",
+    "eslint": "*",
+    "eslint-import-resolver-typescript": "*",
+    "eslint-plugin-import": "*",
+    "knip": "*",
+    "plop": "*",
+    "prettier": "*",
+    "typescript": "*",
+    "typescript-eslint": "*",
+    "vitest": "*"
+  }
+}

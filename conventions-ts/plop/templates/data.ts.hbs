@@ -1,0 +1,8 @@
+import type { Tx } from '{{db}}';
+
+import { TRPCError, type Actor } from '{{toSrc}}trpc/trpc.ts';
+
+// {{key}} : la requête, dans la portée de `actor` (conventions-ts, profils/api.md § Accès aux données).
+// D'ici là, l'appel lève : la remplacer par `export async function {{dataFn}}(tx, actor)`.
+export const {{dataFn}}: (tx: Tx, actor: Actor) => Promise<never> = () =>
+  Promise.reject(new TRPCError({ code: 'NOT_IMPLEMENTED', message: '{{key}} : à écrire' }));
