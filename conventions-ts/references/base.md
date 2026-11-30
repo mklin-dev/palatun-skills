@@ -23,15 +23,21 @@
   Le chemin est le bornage, dérivé de la session, jamais du formulaire ; le type se lit dans les
   octets, jamais dans le type déclaré (un SVG annoncé PNG est un XSS stocké) ; la colonne stocke
   le chemin.
-- Migrations : `push` en local seulement ; partagé → `generate` + `migrate`, SQL commité, script
-  `db:migrate` réellement appelé.
-- Schéma : PK `uuid` générée en base (celle d'un `create` rejouable vient de l'app :
-  `profils/api.md` § Accès aux données), timestamps avec timezone, `onDelete: cascade`, colonne
-  de tenant sur chaque table métier, unicité préfixée par le tenant, FK indexées. Une contrainte
-  unique sur une colonne nullable n'empêche rien (deux NULL passent).
+- Migrations : depuis le schéma Drizzle, jamais un `pull` ; `push` en local seulement ;
+  partagé → `generate` + `migrate`, SQL commité, `db:migrate` appelé ; fonction, trigger,
+  extension, droit : `generate --custom`.
+- Rôles : le propriétaire joue les migrations ; l'app, un rôle sans superuser, `BYPASSRLS`,
+  propriété ni `CREATE` (`ALTER DEFAULT PRIVILEGES`) ; pg-boss, propriétaire de son schéma.
+- Schéma : PK `uuid` générée en base, `uuidv7()` dès Postgres 18 (celle d'un `create` rejouable
+  vient de l'app : `profils/api.md` § Accès aux données), timestamps avec timezone,
+  `onDelete: cascade`, colonne de tenant sur chaque table métier, unicité préfixée par le tenant,
+  FK indexées. Une contrainte unique sur une colonne nullable n'empêche rien (deux NULL passent).
 - Idempotence : la contrainte unique en base garantit le non-doublon ;
   `insert().onConflictDoNothing({ target }).returning()` puis relire si vide. Dans une
   transaction, seulement l'objet de transaction.
-- RLS pas par réflexe : seul le serveur touche la base, elle y doublerait la logique d'accès.
-  Data API inutilisée → la couper.
+- Pas de RLS : seul le serveur touche la base, les droits vivent dans l'API. Data API
+  inutilisée → la couper.
+- Reprise de Supabase : rien ne reste (rôles `anon`, `authenticated`, `service_role`,
+  `auth.uid()`, schémas `auth`, `storage`, extensions) ; comptes vers Better Auth, même ID ;
+  baseline neuve.
 - Derrière un pooler en mode transaction, pas de prepared statements (panne en prod seulement).

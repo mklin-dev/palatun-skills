@@ -210,11 +210,6 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
   Sentry vide sa file (sans lui, les derniers événements se perdent).
 - Le compose de l'API porte `stop_grace_period: 40s` : Docker tue à 10 s par défaut, et un job
   coupé resterait `active` 15 min avant sa relance (vérifié le 2026-11-14).
-- RLS : pas par réflexe (`references/base.md`). Une base qui la garde (reprise de Supabase) :
-  l'API se connecte sans superuser ni `BYPASSRLS`, qui la contournent toujours, et sans posséder
-  les tables (sinon `FORCE ROW LEVEL SECURITY`). Dans la transaction de la requête :
-  `set local role authenticated` et `set_config('request.jwt.claims', …, true)`, que les policies
-  de Supabase lisent.
 
 ## Observabilité
 

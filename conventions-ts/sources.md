@@ -38,7 +38,7 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | CLI `auth` | `references/api-socle.md` § Auth | `npm view @better-auth/cli deprecated` · `npm view auth dist-tags` · https://better-auth.com/docs/concepts/cli |
 | Plugins de Better Auth | `references/api-socle.md` § Auth | https://better-auth.com/docs/plugins/email-otp · https://better-auth.com/docs/plugins/organization · https://better-auth.com/docs/plugins/bearer |
 | Lien tRPC | `references/expo-socle.md` § Le client de l'API | https://trpc.io/docs/client/links/httpBatchStreamLink · https://trpc.io/docs/client/links/httpBatchLink |
-| RLS contournée | `references/api-socle.md` § Serveur | https://www.postgresql.org/docs/current/ddl-rowsecurity.html · https://orm.drizzle.team/docs/rls |
+| `uuidv7()` | `references/base.md` | https://www.postgresql.org/docs/18/functions-uuid.html |
 | Middlewares Hono, arrêt propre | `references/api-socle.md` § Serveur | https://hono.dev/docs/middleware/builtin/cors · https://hono.dev/docs/getting-started/nodejs |
 | Taille d'un envoi présigné | `references/api-socle.md` § Fichiers | https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-HTTPPOSTConstructPolicy.html · https://docs.aws.amazon.com/AmazonS3/latest/API/sigv4-query-string-auth.html |
 | Le comportement au lint | `profils/api.md` § Erreurs et journal | https://arxiv.org/abs/2604.09409 · https://arxiv.org/abs/2610.06193 |
