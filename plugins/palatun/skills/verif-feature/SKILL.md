@@ -1,6 +1,6 @@
 ---
 name: verif-feature
-description: Use when a feature, fix, branch or part of a chantier is finished, before a push, PR or merge, or to check or audit code — « vérifie la feature », « code review », « audit avant merge », « audite la feature X », « tout est bon et clean », « pas de superflu », « passe qualité », « montre l'avant/après ». Not for a spec or plan before code, nor an audit of the CI or the docs.
+description: Use when a feature, fix, branch or part of a chantier is finished, before a push, PR or merge, or to check or audit code — « vérifie la feature », « code review », « audit avant merge », « audite la feature X », « tout est bon et clean », « passe qualité », « montre l'avant/après ». Not for a spec or plan before code, nor an audit of the CI or the docs.
 ---
 
 # verif-feature — vérifier avant PR ou merge
