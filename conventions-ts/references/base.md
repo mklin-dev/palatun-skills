@@ -13,7 +13,7 @@
   - **VPS (Node)** : un Pool TCP au niveau module (sur l'URL poolée seulement si la base reste
     sur Neon), `max` explicite, `pool.on('error')` obligatoire
     (sinon crash du process), garde `globalThis` pour le hot-reload. Base sur le VPS plutôt que
-    Neon : chaque requête paierait l'aller-retour (skill `infra`).
+    Neon : chaque requête paierait l'aller-retour.
 - `drizzle-kit` et les scripts prennent l'URL directe ; `.env` chargé explicitement hors Next.
 - Auth : Better Auth en lib, adapter Drizzle, tables dans la base du projet (un `pg_dump`
   l'emporte). **Pas l'auth gérée par Neon**, même GA en UE : ni plugins, ni

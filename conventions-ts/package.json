@@ -1,6 +1,6 @@
 {
   "name": "@palatun/conventions-ts",
-  "version": "1.0.67",
+  "version": "1.0.69",
   "description": "Conventions TypeScript partagées : le skill pour les agents, le lint commun.",
   "repository": {
     "type": "git",

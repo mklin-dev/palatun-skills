@@ -69,8 +69,7 @@ Dans le dossier de ce fichier :
 - Cas rares de React et TanStack (prefetch, `signal`, polling, états d'un écran, Zustand…) :
   `references/react-details.md`.
 - Sentry (`init`, `setUser`, envoi d'erreurs) : `references/sentry.md`.
-- Un dépôt déployé en production (pnpm, Dependabot) : `references/pnpm-securite.md` ; sa CI :
-  `ci-setup`.
+- Un dépôt déployé en production (pnpm, Dependabot) : `references/pnpm-securite.md`.
 
 ## Definition of Done
 

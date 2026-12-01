@@ -15,15 +15,15 @@ Ce que chaque projet porte ; un écart s'écrit dans son `AGENTS.md`, avec sa ra
 - **Un script `verif`** dans `package.json` (typecheck, lint, tests, `knip`, `format:check` s'il
   y a Prettier, et `sh .agents/skills/conventions-ts/scripts/check-agents.sh` là où le paquet est
   installé) : la vérif d'avant PR tient en une commande, le même nom partout, lancée sur le
-  poste ; la CI ne la rejoue que là où personne ne la lance (`ci-setup` § La cible), une étape
-  par commande. Pas de hooks git : ils refaisaient le lint de `verif` ; un dépôt qui en a perd
-  `.githooks/` et son script `prepare` à sa montée.
-- **La CI** : skill `ci-setup`. **Les dépendances** (Dependabot, actions épinglées) :
+  poste ; la CI la rejoue sur chaque PR d'un dépôt d'équipe, ailleurs seulement là où personne
+  ne la lance (PR Dependabot), une étape par commande. Pas de hooks git : ils referaient le lint
+  de `verif` ; un dépôt qui en a perd `.githooks/` et son script `prepare` à sa montée.
+- **Les dépendances** (Dependabot, actions épinglées) :
   `references/pnpm-securite.md`.
 - **Le merge** : squash seul et branche effacée au merge (GitHub → Settings → General → Pull
   Requests) : un commit par PR sur la base, le titre de la PR pour sujet ; un dépôt sans
   collaborateur, son message : « Pull request title and description » (`PR_BODY`), le pourquoi
-  écrit une fois (skill `git-commit`).
+  écrit une fois.
 
 ## TypeScript — config
 
@@ -149,7 +149,7 @@ Chaque dépôt TS installe le paquet : `@palatun/conventions-ts` en devDependenc
 dépôt à l'autre, jamais retouché (une équipe qui a ses propres règles ne le reçoit pas). Dans son
 `pnpm-workspace.yaml` : `@palatun/*` exclu du délai de pnpm (`references/pnpm-securite.md`,
 `minimumReleaseAge`) et `verifyDepsBeforeRun: error`, qui fait refuser `pnpm verif` sur des
-`node_modules` en retard sur le lockfile (vérifié le 2026-11-29, sur pnpm 11).
+`node_modules` en retard sur le lockfile (vu sur pnpm 11).
 
 L'`AGENTS.md` de la racine importe le socle et le profil de chaque app, depuis le paquet installé
 (sous `apps/<app>/node_modules/` dans un monorepo) ; Claude Code les charge au démarrage s'ils
@@ -164,14 +164,16 @@ Les règles de code, du paquet installé. Absentes au démarrage (un worktree ne
 ```
 
 - La session se lance à la racine : lancée dans le dossier d'une app, l'import sort du dossier de
-  travail et Claude Code le saute (vérifié le 2026-11-29, sur Claude Code 2.1.332).
+  travail et Claude Code le saute (vu sur Claude Code 2.1.332).
 - Un import par app, à la racine, jamais dans l'`AGENTS.md` d'une app ni dans un `src/` : chargé
   seulement à la lecture d'un fichier du dossier, il manque au fichier créé sans lecture.
 - `.agents/skills/conventions-ts` → `node_modules/@palatun/conventions-ts` donne aux agents les
   recettes (`references/`) et `scripts/check-agents.sh`, que `pnpm verif` lance.
 - `verif-feature` et les autres skills de consigne arrivent par un plugin Claude Code partagé,
-  déclaré dans `.claude/settings.json` ; ce qui est propre au projet va dans son `AGENTS.md`,
-  § Conventions (les écarts aux règles) et § Flow (sa vérification).
+  déclaré dans `.claude/settings.json`, jamais modifiés dans le dépôt ; absents ou en retard :
+  le demander à l'utilisateur (les commandes : README de `mklin-dev/palatun-skills`,
+  § Installer). Ce qui est propre au projet va dans son `AGENTS.md`, § Conventions (les écarts
+  aux règles) et § Flow (sa vérification).
 
 ```text
 projet/
@@ -229,8 +231,9 @@ Avant une PR : `verif-feature`.
 
 ## Docs et skills
 
-<docs/<sujet>.md · les skills du projet · dépôt partagé : la puce des skills de consigne,
-reprise d'un dépôt qui l'a>
+<docs/<sujet>.md · les skills du projet · dépôt partagé : « **Skills partagés** : le plugin
+déclaré dans `.claude/settings.json`, jamais modifiés ici (`conventions-ts`, `setup.md` § La doc
+du projet). »>
 ```
 
 - **Court** : 200 lignes au plus, au-delà l'agent suit moins bien (Anthropic) ; tenu, avec la
@@ -240,6 +243,10 @@ reprise d'un dépôt qui l'a>
 - **Rien de ce que le code, le lint ou un skill dit déjà**, ni flow perso (un flow d'équipe,
   oui) : les règles de ce skill ne se recopient pas dans `AGENTS.md`, le skill les porte.
   Restent les invariants de § Organisation et les écarts du projet.
+- **Ni historique, ni état, ni copie**, dans `AGENTS.md` comme dans `docs/` : ni récit, date
+  de changement ou numéro de PR (`git log` les garde) ; ni état qui change (déployé, version en
+  prod, surveillé : l'outil qui le montre) ; ni fait déjà écrit ailleurs (un renvoi `fichier`
+  § Section). Un piège d'outil porte `(vu sur <paquet> <version>)`, pas une date.
 - **Le paquet** : l'`AGENTS.md` de la racine importe ses règles (§ La doc du projet ; pas de lien
   `.claude/skills/` pour lui : il arriverait deux fois). Une version qui change le code (lint,
   scripts) monte tout de suite, une PR par dépôt (`pnpm update @palatun/conventions-ts`) ;
@@ -249,12 +256,11 @@ reprise d'un dépôt qui l'a>
   (le chemin standard), avec un lien dans `.claude/skills/` ; à effet de bord (release, déploiement) :
   `disable-model-invocation: true` (Claude), sinon l'agent peut la lancer seul.
 - **`AGENTS.md` seul**, jamais de `CLAUDE.md` à côté : pour Claude Code, un `CLAUDE.md` masque
-  l'`AGENTS.md` (avant Claude Code 2.1.281, une session sans télémétrie ne lit que `CLAUDE.md` : mettre
-  Claude Code à jour).
+  l'`AGENTS.md`.
   Codex coupe sans prévenir une chaîne d'`AGENTS.md` trop longue (`scripts/check-agents.sh`).
-- **`DESIGN.md`**, un par interface (à la racine, ou dans son app d'un monorepo), sur l'un des
-  deux gabarits de `flow-design` (§ 0) : un site, tokens en tête ; une app à primitives maison,
-  leur catalogue et ses recettes d'écran, tokens restés dans le code.
+- **`DESIGN.md`**, un par interface (à la racine, ou dans son app d'un monorepo) : un site,
+  tokens en tête ; une app à primitives maison, leur catalogue et ses recettes d'écran, tokens
+  restés dans le code.
 - Une feature trop riche pour quelques lignes (sous-domaines, socle commun) a sa carte dans
   `docs/<feature>.md`, citée depuis § Docs et skills.
 - Jamais d'`ARCHITECTURE.md` ni d'arborescence fichier par fichier : le code la montre, elle

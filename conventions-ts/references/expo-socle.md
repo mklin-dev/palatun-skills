@@ -132,8 +132,8 @@ La suite de la ligne de `profils/expo.md` § UI, tests et secrets.
 
 - `runtimeVersion` en policy `appVersion` si l'app a expo-updates (OTA) : c'est la configuration
   recommandée, `fingerprint` est expérimental (https://docs.expo.dev/eas-update/deployment/,
-  vérifié le 2026-11-26) ; le numéro de build vit chez EAS (`ci-setup/expo-eas.md`). Env validé
-  par Zod en CI (`ci-setup/check.md`).
+  vérifié le 2026-11-26) ; le numéro de build vit chez EAS. Env validé
+  par Zod en CI.
 - Sentry, plateforme seulement : init native, wrapper metro d'Expo (sans lui, pas de Debug ID),
   plugin dans la config, intégration Expo Router ; le reste → `references/sentry.md`.
 - E2E, optionnel : 3 ou 4 parcours critiques, par Maestro

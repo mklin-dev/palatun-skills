@@ -9,10 +9,10 @@ Tout dépôt déployé en production. Un dépôt jamais déployé : rien d'exig�
 | # | Où | Réglage |
 | --- | --- | --- |
 | 1 | Settings → Advanced Security | Dependabot alerts **On**, Dependabot malware alerts **On** |
-| 2 | Settings → Advanced Security | Security updates **On** : une PR de faille dès l'avis publié, testée par la CI de PR (skill `ci-setup`, règle 6) ; pas de Renovate |
+| 2 | Settings → Advanced Security | Security updates **On** : une PR de faille dès l'avis publié, testée par la CI de PR ; pas de Renovate |
 | 3 | Bouton Watch du repo | Custom → **Security alerts** coché (sans watch, aucun mail) |
 | 4 | `.github/dependabot.yml` | **présent**, `npm` (un bloc par workspace pnpm) et `github-actions` : PR groupées, au mois (`interval: monthly` ; une faille npm n'attend pas, réglage 2), cooldown 7 jours, `mineures` fusionnée seule si verte, `a-revoir` pour un humain ; rien ne fusionne seul là où un merge met en ligne ; `@palatun/*` dans `a-revoir`, jamais fusionné seul (le paquet s'exécute sur le poste de chaque développeur : lint, `verif`) |
-| 5 | Tous les workflows | actions épinglées par SHA, montées par Dependabot `github-actions` (skill `ci-setup`, `check.md`, puce Épinglage) |
+| 5 | Tous les workflows | actions épinglées par SHA, montées par Dependabot `github-actions` |
 | 6 | `pnpm-workspace.yaml` | `trustPolicy: no-downgrade` + `trustPolicyIgnoreAfter: 43200` ; chaque `overrides` / `audit.ignore` commenté |
 | 7 | Compte GitHub → Settings → Notifications | **Actions** : email, workflows en échec seulement (sinon un workflow rouge passe en silence) ; **Dependabot alerts: New vulnerabilities** : email ; digest hebdo — une fois pour tous les repos |
 
@@ -24,14 +24,12 @@ souvent sa branche, et une PR groupée fermée n'ignore rien, elle revient le mo
   propose plus cette majeure ; la commande marche aussi sur une PR déjà fermée.
 - Paquet monté par une autre PR : laisser la PR ouverte, Dependabot la ferme à son prochain passage.
 
-Pas d'`audit.yml` là où les alertes Dependabot sont actives (skill `ci-setup`, `deps-audit.md`).
-
 Vérifier un repo sans ouvrir l'UI (sauf les points 3 et 7, invisibles par l'API : REST `subscription` répond 404 et
 GraphQL `viewerSubscription` null sur un Watch Custom réglé) :
 `gh api repos/<o>/<r>/vulnerability-alerts -i` (204 = on) · `gh api "repos/<o>/<r>/dependabot/alerts?state=open"`.
 
 **Non couvert, en connaissance de cause** : secrets poussés dans le code (secret scanning payant sur un repo privé) ;
-failles des actions GitHub épinglées (skill `ci-setup`, `check.md`, puce Épinglage).
+failles des actions GitHub épinglées.
 
 ## Routine
 
