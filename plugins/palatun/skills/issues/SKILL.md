@@ -60,7 +60,7 @@ unités d'une epic ou d'un plan local sont des **PR**.
 
 ## Epic
 
-- Un chantier qui demande plusieurs PR (§ Créer, dernière puce ; une epic de thème : sur
+- Un chantier qui demande plusieurs PR (§ Créer, puce Plusieurs PR ; une epic de thème : sur
   demande) : une issue `[EPIC] <sujet>`, label `epic`, **sans PR à elle**, jamais de
   `Closes #<epic>`. Son corps : l'objectif, le design, les décisions, puis « Prochaine étape : … ».
 - Chaque PR : sa sous-issue et sa `## Todo`, ses parties comprises ; la suivante part de la
