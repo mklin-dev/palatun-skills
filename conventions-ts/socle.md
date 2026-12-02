@@ -65,7 +65,8 @@ ligne : règle, pourquoi, verrou (`SKILL.md` § Le registre).
 Dans le dossier de ce fichier :
 
 - L'organisation d'une app : `archi.md` ; sa plateforme : `profils/next.md` (formulaire web :
-  § Actions), `profils/expo.md` ; une API maison : `profils/api.md`.
+  § Actions, puis `references/next-socle.md` § Les gabarits), `profils/expo.md` ; une API maison :
+  `profils/api.md`.
 - Cas rares de React et TanStack (prefetch, `signal`, polling, états d'un écran, Zustand…) :
   `references/react-details.md`.
 - Sentry (`init`, `setUser`, envoi d'erreurs) : `references/sentry.md`.

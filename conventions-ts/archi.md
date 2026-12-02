@@ -16,7 +16,7 @@ changes (`npm view`, docs officielles, context7).
 2. `features/<feature>/` + son point d'entrée ; « ça disparaîtrait avec la feature ? » décide
    de tout le reste (§ Où je mets ce fichier).
 3. La route dans `app/` reste mince : elle importe le point d'entrée (§ Règle d'import).
-4. Les données : le gabarit de la plateforme (`references/next-socle.md` § Les gabarits ; `profils/expo.md` § Données). Pas
+4. Les données : le gabarit de la plateforme (`references/next-socle.md` § Les gabarits ; `references/expo-socle.md` § Le client de l'API). Pas
    de try/catch par écran : un filet global trie l'attendu (message à l'utilisateur) et
    l'imprévu (Sentry) : `profils/next.md` § Rendu, erreurs et cache, `profils/expo.md` § Erreurs, réseau et session.
 5. Le lint passe (§ Règle d'import et verrou), puis la Definition of Done (`socle.md`).

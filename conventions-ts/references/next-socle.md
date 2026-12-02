@@ -46,15 +46,21 @@ export async function listInvoices(db: Db, actor: Actor): Promise<InvoicesRead> 
 // features/invoices/invoices.actions.ts
 'use server'                        // ⚠️ expose tous les exports de ce fichier
 export async function updateInvoice(input: unknown) {
-  const actor = await requireManager()               // 1. autorisation (garde, early-return)
-  if (!actor.ok) return { error: 'Accès refusé' }
-  const parsed = invoiceSchema.safeParse(input)      // 2. validation (<entité>.schema.ts)
-  if (!parsed.success) return { error: 'Données invalides' }
-  // 3. règle métier nécessitant une requête
-  const res = await updateInvoiceRow(await getDb(), actor, parsed.data)  // 4. accès aux données
-  if (res.failed) return { error: 'Enregistrement impossible' }       // 5. traduction
-  refresh()                                                           // 6. revalidation (next/cache)
-  return {}                                                           // 7. retour
+  try {
+    const actor = await requireManager()               // 1. autorisation (garde, early-return)
+    if (!actor.ok) return { error: 'Accès refusé' }
+    const parsed = invoiceSchema.safeParse(input)      // 2. validation (<entité>.schema.ts)
+    if (!parsed.success) return { error: 'Données invalides' }
+    // 3. règle métier nécessitant une requête
+    const res = await updateInvoiceRow(await getDb(), actor, parsed.data)  // 4. accès aux données
+    if (res.failed) return { error: 'Enregistrement impossible' }       // 5. traduction
+    refresh()                                                           // 6. revalidation (next/cache)
+    return {}                                                           // 7. retour
+  } catch (error) {                     // le bord : ce que rien n'a traduit plus haut
+    unstable_rethrow(error)             // d'abord : une redirection repart (next/navigation)
+    Sentry.captureException(error)
+    return { error: 'Enregistrement impossible' }     // message générique, jamais l'erreur
+  }
 }
 ```
 
