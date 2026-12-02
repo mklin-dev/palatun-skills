@@ -11,8 +11,8 @@ Public). Rien d'autre sans sa demande ; un risque nouveau se signale une fois, a
 ## Jamais
 
 Des obligations écartées par décision : ni proposées, ni auditées, ni remontées en issue. Un
-constat de relecture sur l'une d'elles, ou sur une obligation absente du tableau, s'écarte sans
-être remonté.
+constat de relecture sur l'une d'elles s'écarte sans être remonté ; sur une obligation absente du
+tableau : une fois, au bilan (ci-dessus).
 
 - le médiateur de la consommation ;
 - la fonction de rétractation en ligne ;
