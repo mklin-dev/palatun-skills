@@ -3,12 +3,11 @@
 <p align="center">
 <a href="docs/verif-feature.md"><img src="docs/img/carte-verif-feature.svg" alt="verif-feature : prouver qu'une branche est prête avant la PR ou le merge" width="32%"></a>
 <a href="docs/juridique.md"><img src="docs/img/carte-juridique.svg" alt="juridique : ce qu'un site doit afficher, selon ce qu'il fait" width="32%"></a>
-<a href="docs/issues.md"><img src="docs/img/carte-issues.svg" alt="issues : créer, découper, regrouper et fermer les issues GitHub" width="32%"></a>
 </p>
 
 ## Où ils interviennent
 
-<img src="docs/img/flow.svg" alt="Le flow d'une feature : l'issue (issues), le code, la vérif (verif-feature), la PR, le merge ; juridique pendant le code" width="100%">
+<img src="docs/img/flow.svg" alt="Le flow d'une feature : le besoin (issue ou ticket), le code, la vérif (verif-feature), la PR, le merge ; juridique pendant le code" width="100%">
 
 Claude les charge seul quand ta demande s'y prête ; pour en forcer un : `/palatun:<skill>`.
 

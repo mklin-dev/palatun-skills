@@ -8,8 +8,10 @@ description: Use when a feature, fix, branch or part of a chantier is finished, 
 Prouver au lieu d'affirmer, à la taille du travail :
 `① préparer → ② simplifier → ③ prouver ∥ ④ relire → ⑤ corriger → bilan` (∥ : en même temps).
 
-Une passe par **partie** d'un chantier (skill `issues`), juste après l'avoir codée et commitée ;
-son diff : ce qui n'est pas encore poussé (① point 3). En début de partie, avant d'en coder une
+Une **partie** d'un chantier se relit d'une passe : environ 400 lignes prévues au plus (hors
+tests, fichiers générés, déplacements, renommages, fichiers supprimés), au-delà une partie de
+plus ; un lot de docs seules (un tri, des renvois) : une doc par commit, quelle que soit sa
+taille. Une passe par partie, juste après l'avoir codée et commitée ; son diff : ce qui n'est pas encore poussé (① point 3). En début de partie, avant d'en coder une
 ligne : `git fetch`, puis le retard sur la base de la PR
 (`git rev-list --count HEAD..origin/<base>`) ; non nul, la merger, et pousser ce merge seul si la
 branche l'est déjà (mergée au milieu, le code des autres entrerait dans le diff relu) ; conflit :
@@ -55,10 +57,11 @@ neuf quelle que soit la taille ; ②, ③ points 1 et 4, ⑤ sautent ; un défau
    dans sa § Flow, deux lignes optionnelles : `À risque` (chemins sensibles en plus) et `En plus`
    (une étape propre, une grille par exemple, et l'étape qui la lance).
 2. **Ce qui a commandé le diff**, copié en `spec.md` au dossier de travail (les agents ne lisent
-   pas le chat) : design, spec, plan (sa « Review Focus », les `Ruling:` de son registre), ticket,
-   ou symptôme d'un bug ; une PR : les issues qu'elle ferme
-   (`gh pr view --json closingIssuesReferences`, puis `gh issue view`), ou sa spec
-   `docs/superpowers/specs/<chantier>.md`. Inconnu : le demander en une ligne.
+   pas le chat) : la spec `docs/superpowers/specs/<chantier>.md`, ses `## Décisions` comprises,
+   et le plan s'il y en a un (sa « Review Focus », les `Ruling:` de son registre) ; sans spec,
+   l'issue, le ticket, le symptôme d'un bug ou l'intention annoncée ; la PR d'un autre : les issues qu'elle ferme
+   (`gh pr view --json closingIssuesReferences`, puis `gh issue view`). Inconnu : le demander en
+   une ligne.
 3. **`scripts/prepare.sh <dossier> [base] [-- chemins du lot]`** : le dossier hors du dépôt (le
    scratchpad sous Claude, `mktemp -d` ailleurs) ; `[base]` : `origin/<branche>` quand la
    partie précédente de ce chantier a été relue puis poussée ; sinon (première partie, lecture
