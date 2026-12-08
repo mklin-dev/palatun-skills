@@ -51,7 +51,7 @@ test('renvois : une section du paquet qui existe passe, sous toutes les formes d
     'docs/b.md': 'Le brief : `references/relecture.md` § Format (verif-feature) ; le code : conventions-ts.\n',
     'docs/api.md': '## Chez nous\n\nSans mention du paquet : `api.md` § Rien de tel.\n',
     // Une migration appliquée ne se retouche plus : pas lue.
-    'supabase/migrations/1.sql': '-- (conventions-ts, api.md § Une section partie)\nselect 1;\n',
+    'db/migrations/1.sql': '-- (conventions-ts, api.md § Une section partie)\nselect 1;\n',
   });
   const { code, sortie } = controle(dir);
   assert.equal(code, 0, sortie);

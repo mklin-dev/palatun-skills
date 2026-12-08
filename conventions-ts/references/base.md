@@ -37,7 +37,4 @@
   transaction, seulement l'objet de transaction.
 - Pas de RLS : seul le serveur touche la base, les droits vivent dans l'API. Data API
   inutilisée → la couper.
-- Reprise de Supabase : rien ne reste (rôles `anon`, `authenticated`, `service_role`,
-  `auth.uid()`, schémas `auth`, `storage`, extensions) ; comptes vers Better Auth, même ID ;
-  baseline neuve.
 - Derrière un pooler en mode transaction, pas de prepared statements (panne en prod seulement).
