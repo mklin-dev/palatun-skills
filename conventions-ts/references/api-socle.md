@@ -238,7 +238,8 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
   retrouvent ainsi (ASVS 16.3).
 - **Chaque événement porte son contexte**, posé par le module sur le scope de la requête :
   `setUser({ id })`, les tags `org_id`, `request_id`, `app_version` et `trpc.path` (toutes les
-  erreurs tRPC partagent la transaction de `/api/trpc/*`). La `release` est le SHA du commit,
+  erreurs tRPC partagent la transaction de `/api/trpc/*`, nommée par sa route :
+  `references/sentry.md` § Les traces). La `release` est le SHA du commit,
   `SENTRY_RELEASE` posé au build de l'image : sans elle, Sentry ne voit ni régression ni correctif
   livré. Un job tourne dans `withIsolationScope`, sinon son contexte déborde sur le suivant.
 - Pas le paquet `@sentry/hono` : le SDK du runtime instrumente Hono depuis la 11.2

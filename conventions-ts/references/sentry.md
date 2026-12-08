@@ -25,6 +25,13 @@ Sentry.init({
     liste ses en-têtes, porte `sentry-trace` et `baggage`.
   - Côté API, `databaseQueryData: false` dans `dataCollection` : sinon les spans emportent les
     valeurs des requêtes SQL (vu sur @sentry/core 11).
+  - Côté API, une transaction porte sa méthode et sa route, le motif, jamais le chemin réel
+    (`GET /api/trpc/*`) : sans instrumentation du framework, le span serveur ne porte que sa
+    méthode, toutes les requêtes sous `GET` ou `POST` (vu sur @sentry/node 11). Le module
+    d'observabilité le renomme (`updateSpanName` sur `getRootSpan(getActiveSpan())`), dès le
+    routage ; les sondes (`/health`, un healthcheck) n'ont aucune transaction (`ignoreSpans` sur
+    l'attribut `url.path`, en regex ancrée). Vérifié dans Sentry après la première mise en prod :
+    les transactions groupées par nom.
 
 - **Production seulement** : jamais de DSN dans un `.env` local : un poste qui l'a envoie dès qu'il lance un build de prod (`next build && next start` tourne en `production` et passe le filet `enabled`). Tester en local : ce build, le DSN posé dans le shell **au build** (`NEXT_PUBLIC_` est inliné) ; `next dev` n'envoie rien. Variante : un `if` autour de l'init quand d'autres branchements en dépendent.
 - Hors de `dataCollection`, une clé absente est volontaire : ne rien ajouter. Replay et profiling
