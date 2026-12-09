@@ -45,6 +45,7 @@ src/
 | Un input inconnu au rendu : `enabled: !!id` et une garde, jamais `id!` ni `skipToken` | `refetch` ne relance pas une query sautée par `skipToken` (vu sur @tanstack/query-core 5) : https://tanstack.com/query/latest/docs/framework/react/guides/disabling-queries | relecture |
 | `staleTime` écrit, au palier de la donnée : référence 30 min, liste métier 5 min, état volatile 30 à 60 s, lecture dont dépend une écriture `0` | à `0`, le défaut, chaque montage refetch : https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults | relecture |
 | Un geste envoie une seule écriture : le bouton est occupé tant que la mutation tourne ; une mutation qui échoue garde la saisie et sa feuille ouverte | vécu en f227f7ea (un double-tap créait deux fois) et 1536acdc (la saisie perdue après un refus) | relecture |
+| Rien qui décide : un droit se lit dans les `capabilities` de l'objet, jamais recalculé ; un objet créé hors ligne prend, jusqu'à sa synchro, celles que son parent donne à un objet créé ; un formulaire valide avec le schéma de l'input de l'API, importé de `packages/validators`, jamais recopié | une copie diverge du serveur (`profils/api.md` § Procédures) | relecture |
 | Une liste longue est virtualisée (`FlatList`), sa `key` est l'id, jamais l'index ; ni tri, ni filtre, ni `new Date` dans `renderItem` | https://reactnative.dev/docs/scrollview · https://react.dev/learn/rendering-lists · https://reactnative.dev/docs/optimizing-flatlist-configuration | relecture |
 | Un fichier s'envoie en `ArrayBuffer`, jamais en `Blob` ; le flux : `references/api-socle.md` § Fichiers | React Native envoie parfois un `Blob` vide ; vécu en f7267885 | relecture |
 
@@ -67,7 +68,8 @@ Ce que le classifieur lit d'une `TRPCClientError` (vu sur @trpc/client 11) :
 | 412 | version | l'écran de mise à jour ; l'app native envoie `x-app-version` (`references/api-socle.md` § Le socle tRPC) |
 | 400 | bug de contrat | Sentry ; le formulaire valide le même schéma avant l'envoi |
 | autre 4xx | refus | toast du message de l'API ; ni Sentry ni `retry` |
-| 500 et plus | bug | Sentry |
+| 503 | surcharge | comme le réseau, sauf le toast d'une mutation : « serveur occupé » ; `retry` après `Retry-After` |
+| autre 5xx | bug | Sentry |
 
 Toast d'un bug : une mutation toujours, générique ; une query, voir `socle.md` § React.
 

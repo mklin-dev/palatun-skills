@@ -91,7 +91,20 @@ export const postsRouter = { list: postsList, create: postsCreate } satisfies TR
   casse.
 - **Une limite de débit par procédure** est un middleware tRPC sur sa base, jamais un middleware
   Hono posé sur un chemin : un lot (`/api/trpc/a,b?batch=1`) y échappe ; sa clé : l'utilisateur,
-  sinon l'IP de confiance. `maxBatchSize` borne la taille d'un lot.
+  sinon l'IP de confiance. `maxBatchSize` borne la taille d'un lot. Jamais sur une procédure que
+  l'app rejoue hors ligne : son 429 lui ferait jeter le geste ; la limite de concurrence la borne.
+- **Une limite de concurrence par compte**, middleware de la base protégée, avant celui qui ouvre la
+  transaction (le contexte a déjà lu la session) : au plus 4 procédures en cours par compte ; les
+  suivantes attendent dans une file bornée en taille (40) et en durée, sous le `timeout()` de la
+  requête (10 s sous 30 s) : `timeout()` rend 504 sans arrêter le handler, qui s'exécuterait après
+  la réponse. Au-delà de l'une ou l'autre borne, `SERVICE_UNAVAILABLE` et `Retry-After`. Une attente
+  dont la requête est abandonnée (son `signal`) sort de la file ; le `finally` ne rend que les
+  places en cours. Elle lève une erreur à elle (une classe, en `cause` de la `TRPCError`), que
+  l'`onError` et le journal reconnaissent, jamais par le code : un 503 levé par une feature reste
+  une panne. En mémoire : une instance. Sans elle, un compte qui boucle prend toutes les connexions
+  du pool et fait attendre les autres ; un débit compté par IP (Cloudflare Free) ne la remplace pas.
+  Jamais 429 : un client hors ligne tient un 4xx pour définitif et jette le geste qu'il gardait en
+  file, un 503 est transitoire (https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4).
 
 ## Organisations
 
@@ -130,7 +143,8 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
     `@better-auth/cli` est déprécié), puis `drizzle-kit generate` et `migrate`.
 - Monté par Hono sur `/api/auth/*`, avant tRPC ; CORS enregistré avant les routes, sur
   `/api/auth/*` et `/api/trpc/*` (l'app web y envoie son cookie), origine explicite,
-  `credentials: true`, la même origine dans `trustedOrigins`.
+  `credentials: true`, la même origine dans `trustedOrigins`, et `exposeHeaders: ['Retry-After',
+  'X-Retry-After']` : sans lui, l'app web lit `null` à la place du délai (vu sur hono 4.13).
 - CSRF : `csrf({ origin })` de Hono sur `/api/trpc/*`, avec l'origine du CORS. Il refuse un
   formulaire envoyé d'un autre site, que le CORS laisse partir ; Better Auth vérifie déjà
   l'origine de ses propres routes (vu sur hono 4.13 et better-auth 1.7).
@@ -151,12 +165,32 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
   2026-11-28). La session : `expiresIn` et `updateAge` (glissante), plus
   une durée maximale que `requireSession` vérifie sur `session.createdAt` : Better Auth n'en a
   pas. Pas de `session.cookieCache` : une session révoquée resterait valide jusqu'à son `maxAge`.
+- **Les routes de Better Auth en liste blanche** : Hono ne passe à `auth.handler` que les
+  chemins que l'app appelle ou qu'ouvre un lien d'un mail (`/delete-user/callback`), les autres
+  rendent 404. Pas `disabledPaths`, une liste noire :
+  chaque plugin, chaque version ajoute des routes (`/list-sessions` rend le jeton des autres
+  sessions du compte, vu sur better-auth 1.7). Le test parcourt les endpoints de la lib (le
+  `path` de chaque entrée d'`auth.api`) : 404 pour chacun hors liste, et chaque chemin de la liste
+  encore présent ; une route qu'une montée ajoute reste fermée, une route retirée rougit.
 - Rate limit intégré : en prod seulement, sur les routes d'auth, `storage: 'database'` (en
   mémoire, il se perd au redémarrage). Il compte par IP et par chemin, et lit `X-Forwarded-For`,
   que le client forge : `ipAddressHeaders` nomme l'en-tête que le proxy écrase
   (`cf-connecting-ip` derrière Cloudflare), et le port de l'API n'écoute que le proxy (vu sur
   better-auth 1.7). Il ne compte rien par adresse : un plafond d'envois par adresse et par heure,
   compté en base, avant l'envoi.
+- **Un compteur d'échecs OTP par adresse**, qu'un code neuf ne remet pas à zéro (NIST SP
+  800-63B-4 § 3.1.3.2 ; son § 3.2.2 borne à 100 les échecs consécutifs, sans fenêtre, la règle
+  s'en inspire : https://pages.nist.gov/800-63-4/sp800-63b.html) : `allowedAttempts` (3 par
+  défaut) ne borne que les essais d'un code, et chaque envoi en rouvre trois (vu sur better-auth
+  1.7). Seul compte l'échec sur un code envoyé (faux ou expiré) : sans code, rien ne se devine, et
+  compter ces échecs laisserait un tiers bloquer une adresse sans fin, sans qu'un mail parte.
+  Au-delà de 20 échecs sur 24 h glissantes, l'envoi et la vérification rendent 429 et
+  `X-Retry-After` ; une connexion réussie remet à zéro. Le compteur s'incrémente en une requête
+  SQL atomique, sur chaque route qui compare un code (`/sign-in/email-otp`,
+  `/email-otp/check-verification-otp`, et les autres types que la liste blanche ouvre). Il vit
+  dans la table `verification` de Better Auth (son `expiresAt`, qu'elle purge), sans table à soi.
+  Le prix : bloquer une adresse exige de lui faire envoyer des codes, que le plafond d'envois
+  borne et que la victime reçoit.
 - **Le compte se supprime depuis l'app** (Apple et Google Play l'exigent) :
   `user.deleteUser.enabled` ; sans mot de passe, Better Auth exige une session de moins d'un jour
   (`freshAge`) ou une confirmation par mail (`sendDeleteAccountVerification`). `beforeDelete`
@@ -227,13 +261,15 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
     Better Auth avale ses erreurs, vu sur better-auth 1.7).
 - `reportError` n'est appelé que par :
   - l'`onError` du handler tRPC, pour tout statut ≥ 500 (`getHTTPStatusCodeFromError`), pas
-    l'`INTERNAL_SERVER_ERROR` seul : un 503 levé est aussi une panne ;
+    l'`INTERNAL_SERVER_ERROR` seul : un 503 levé est aussi une panne, sauf celui de la limite
+    de concurrence (§ Le socle tRPC), un refus ;
   - l'`onError` de Hono, pour les routes hors tRPC, Better Auth compris, au même seuil (≥ 500 :
     une `HTTPException` 4xx est un refus) ;
   - l'écouteur `error` de pg-boss et chaque handler de job (§ Jobs) ;
   - un `catch` qui avale une erreur pour continuer (un rollback, un envoi de mail).
 - **Les refus vont au journal, pas à Sentry** : une ligne par requête (chemin, statut, durée,
-  user et org en ID), et l'`onError` de tRPC journalise en `warn` chaque refus (401, 403, 429),
+  user et org en ID), et l'`onError` de tRPC journalise en `warn` chaque refus (401, 403, 429,
+  le 503 de la limite de concurrence),
   qu'un lot cache derrière son statut. Une connexion ratée, un droit refusé ou une rafale se
   retrouvent ainsi (ASVS 16.3).
 - **Chaque événement porte son contexte**, posé par le module sur le scope de la requête :
