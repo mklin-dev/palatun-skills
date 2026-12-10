@@ -96,7 +96,9 @@ commande rouge attend la fin de ④, vérificateur compris, et passe en ⑤.
    définition d'agent, output style, commande) : les commandes de docs de l'`AGENTS.md`, sinon les
    entières.
 3. **Le vrai comportement** : UI → un navigateur piloté (`playwright-cli`), preuve par les données
-   (texte de la page, réseau, contenu envoyé), attendus écrits rejoués, rendu changé en avant/après
+   (texte de la page, réseau, contenu envoyé), erreurs de la console (`playwright-cli console
+   error` ; une erreur déjà sur l'« avant » d'`avant-apres.md` ne compte pas, sans « avant » toutes
+   au bilan), attendus écrits rejoués, rendu changé en avant/après
    (`references/avant-apres.md`), motion relu (web : `review-animations` ; Expo : ses tokens de
    motion), liste « à tester » pour l'humain (geste → attendu). CLI ou API → commande et sortie,
    en local ou en test. RLS ou SQL → pgTAP s'il existe, sinon la requête sous le rôle permis et le
