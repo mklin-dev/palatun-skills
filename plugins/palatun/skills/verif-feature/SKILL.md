@@ -152,8 +152,9 @@ possible : relire soi-même avec les deux briefs, et le bilan le dit.
 Sur sa branche, hors lecture seule, en un lot : les commandes rouges de ③, et les constats
 bloquants et importants `CONFIRMED` sur des lignes que la branche a écrites ; un bug : son test
 rouge d'abord. Le reste (ligne plus ancienne, autre fichier, comportement non demandé,
-`PLAUSIBLE`, `Nit:`, « à trancher ») : au bilan, numéroté ; l'utilisateur choisit. Puis ③
-relancée, et le diff du fix (`git diff` depuis l'état relu) relu une fois dans la session contre
+`PLAUSIBLE`, `Nit:`, « à trancher » ; dans une règle, un skill ou une doc, un cas que rien du
+dépôt ne présente encore) : au bilan, numéroté ; l'utilisateur choisit. Puis ③ relancée, et le
+diff du fix (`git diff` depuis l'état relu) relu une fois dans la session contre
 `references/relecture.md`, chemin à risque compris : jamais un troisième tour d'agents.
 
 ## La fin du chantier
@@ -184,9 +185,9 @@ Le détail va dans `bilan.md`, au dossier de travail, sous les mêmes blocs :
 1. **La phrase** : ✅ prêt · ❗ prêt avec réserves · ❌ pas prêt.
 2. **Fait** : chaque exigence prouvée, sa preuve (commande ou capture) ; ce qui a été simplifié.
 3. **Reste** : les constats retenus (❌ puis ❗, `fichier:ligne`, impact), puis `PLAUSIBLE`,
-   « à trancher » (options, recommandation), `Nit:` ; un constat qu'un test, un lint ou une règle
-   aurait évité : le garde-fou proposé, jamais écrit d'office ; à tester (geste → attendu) ; la
-   planche avant/après.
+   « à trancher » (options, recommandation), `Nit:` ; un constat qu'un test ou un lint aurait
+   évité : le garde-fou proposé, jamais écrit d'office ; une règle, jamais d'un premier constat ;
+   à tester (geste → attendu) ; la planche avant/après.
 4. **À savoir** : chaque exigence non prouvée, et pourquoi ; le rayon d'impact (migration,
    données, prod, interface publique, client déjà installé, garde-fou : mot exact, permission,
    hook, suppression ; geste irréversible), qui fait relire la PR « lentement » ; ce qui a été
