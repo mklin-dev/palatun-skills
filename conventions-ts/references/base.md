@@ -37,4 +37,9 @@
   transaction, seulement l'objet de transaction.
 - Pas de RLS : seul le serveur touche la base, les droits vivent dans l'API. Data API
   inutilisée → la couper.
+- Lectures : le builder de Drizzle (`select`, `db.query`), qui rend la forme du schéma en
+  camelCase, typée ; `sql` brut seulement pour appeler une fonction de la base ou ce que Drizzle
+  n'exprime pas, sa ligne parsée par un schéma Zod en camelCase ; jamais une ligne SQL rendue
+  telle quelle (`to_jsonb`, snake_case) : l'app lirait deux formes
+  (https://orm.drizzle.team/docs/select).
 - Derrière un pooler en mode transaction, pas de prepared statements (panne en prod seulement).

@@ -162,9 +162,11 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
   (`storeOTP: 'encrypted'` ; en clair par défaut) : haché (SHA-256 sans sel), un code à 6
   chiffres se retrouve en un million d'essais par qui lit la base, et `resendStrategy: 'reuse'`
   retombe sur une rotation (https://better-auth.com/docs/plugins/email-otp, vérifié le
-  2026-11-28). La session : `expiresIn` et `updateAge` (glissante), plus
-  une durée maximale que `requireSession` vérifie sur `session.createdAt` : Better Auth n'en a
-  pas. Pas de `session.cookieCache` : une session révoquée resterait valide jusqu'à son `maxAge`.
+  2026-11-28). La session : `expiresIn` (sa durée totale) et
+  `disableSessionRefresh: true` : Better Auth ne la prolonge plus, ni `updateAge` ni la lecture
+  (`/get-session`), et elle meurt à `createdAt + expiresIn` ; pas de plafond écrit à côté, ni
+  dans `requireSession` ni dans un hook (vu sur better-auth 1.7.26, `api/routes/session.mjs`).
+  Pas de `session.cookieCache` : une session révoquée resterait valide jusqu'à son `maxAge`.
 - **Les routes de Better Auth en liste blanche** : Hono ne passe à `auth.handler` que les
   chemins que l'app appelle ou qu'ouvre un lien d'un mail (`/delete-user/callback`), les autres
   rendent 404. Pas `disabledPaths`, une liste noire :
@@ -208,7 +210,10 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
 ## Serveur
 
 - Routes : `/api/auth/*`, `/api/trpc/*` (`@hono/trpc-server`), `/health`, les webhooks ; tout le
-  reste est une procédure. Middlewares : `cors`, `bodyLimit`, `requestId`, `secureHeaders` avec
+  reste est une procédure. `/health` dit que le process répond, sans lire la base : c'est la
+  sonde du conteneur (`healthcheck`), qu'une panne de la base ne doit pas faire tomber ; la base
+  se sonde à part (`/health/db`, `select 1`), par le monitoring. Aucune autre route ne sert de
+  sonde. Middlewares : `cors`, `bodyLimit`, `requestId`, `secureHeaders` avec
   une CSP fermée (`default-src 'none'; frame-ancestors 'none'` : il n'en pose aucune), et
   `Cache-Control: no-store` sur `/api/*` : une réponse authentifiée ne se garde nulle part (OWASP
   API8:2023).
