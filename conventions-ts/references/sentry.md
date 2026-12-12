@@ -42,5 +42,5 @@ Sentry.init({
   - `onUnhandledRejectionIntegration({ mode: 'strict' })` : par défaut (`warn`), un rejet non
     géré est capturé mais le process continue, quand Node seul sort (vu sur @sentry/node 11.17).
 - Ce qui remonte, les 5xx et l'inattendu, pas les refus : l'API, `references/api-socle.md`
-  § Observabilité ; le web, `profils/next.md` § Rendu, erreurs et cache ; le mobile, `profils/expo.md`
-  § Erreurs, réseau et session.
+  § Observabilité ; le web, `profils/next.md` § Rendu, erreurs et cache ; le mobile,
+  `references/expo-socle.md` § Le client de query et le classifieur.

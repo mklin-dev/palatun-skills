@@ -78,7 +78,11 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
 - **pour une app** : l'arbre, les noms (`socle.md` § Organisation), le verrou 3, `../` hors du dossier et, en `next`,
   Cloudflare hors d'un `lib/` (`profils/next.md` § Squelette) ; `../` permis en `api` (sa raison :
   `structure()`, `eslint.mjs`) ; en `api`, un `fetch` sans délai ; en `next`, le design par
-  `@shadcn/lint` (Tailwind 4) ; en `expo`, une couleur hors du thème ;
+  `@shadcn/lint` (Tailwind 4) ; en `expo`, une couleur hors du thème, un ton ou une opacité en dur, une
+  date hors du module de dates (libéré par un bloc de l'eslint.config du projet), un `Controller` hors
+  de `components/ui/`, un `eslint-disable` de `react/forbid-elements` dans une feature, un pull-to-refresh sur
+  `isRefetching`, une invalidation en `onSuccess`, une API dépréciée (`profils/expo.md` § UI, tests et
+  secrets ; le pull-to-refresh et l'invalidation : `profils/expo.md` § Données) ;
 - **pour tout type, le preset `strict-type-checked`** de typescript-eslint, moins ses règles qui
   sortaient plus de 20 erreurs dans un de nos dépôts (`COUPEES`, `eslint.mjs`). Le plugin qui les
   exécute reste celui du preset du projet : une seule version de `typescript-eslint` par dépôt,
@@ -100,8 +104,9 @@ Restent au projet, après `conventions()` :
 - **`@tanstack/query/prefer-query-options` en `error`** s'il a TanStack Query : deux `queryFn` sur
   une même clé corrompent le cache sans erreur TS ;
 - **un bouton est une primitive** : `react/forbid-elements` interdit l'élément natif (`button`,
-  `Pressable` et les `Touchable*`) hors du dossier des primitives ; un cas légitime porte son
-  `eslint-disable-next-line` et sa raison ;
+  `Pressable` et les `Touchable*`) hors du dossier des primitives ; hors d'une feature, un cas légitime porte son
+  `eslint-disable-next-line` et sa raison ; dans une feature, la variante ou la primitive qui manque
+  se crée dans `components/ui/` (`profils/expo.md` § UI, tests et secrets) ;
 - **son réglage du typed linting**, s'il en a un (`projectService: { allowDefaultProject }`
   pour un `.ts` hors tsconfig) : `conventions()` pose `projectService: true` et
   `tsconfigRootDir: dir`, et le dernier bloc gagne ;

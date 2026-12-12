@@ -7,7 +7,8 @@
 // eslint-config-expo), résolveur des alias `@/` compris ; l'arbre et les noms, des deux plugins du
 // paquet, posés pour une app (`expo`, `next`, `api`), comme le verrou 3 ; en `api` les verrous de
 // tRPC (profils/api.md § Procédures) et le délai d'un `fetch`, en `next` le design
-// (`@shadcn/lint`), en `expo` les couleurs du thème. Le code serveur ajoute comportement() : le
+// (`@shadcn/lint`), en `expo` les couleurs du thème, ce qui refait une primitive (ui()) et les pièges de TanStack
+// Query (requetes()). Le code serveur ajoute comportement() : le
 // journal, Sentry, le `catch`.
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -41,6 +42,11 @@ function local() {
       bases: natives.get('no-restricted-imports'),
       delai: natives.get('no-restricted-syntax'),
       couleurs: natives.get('no-restricted-syntax'),
+      tokens: natives.get('no-restricted-syntax'),
+      dates: natives.get('no-restricted-syntax'),
+      requetes: natives.get('no-restricted-syntax'),
+      formulaires: natives.get('no-restricted-imports'),
+      primitives: primitivesRegle(directives['no-restricted-disable']),
       'require-description': directives['require-description'],
       'no-unlimited-disable': directives['no-unlimited-disable'],
       arbre: arbreRegle(),
@@ -65,6 +71,37 @@ function arbreRegle() {
       const relaye = Object.create(context, {
         options: { value: [] },
         report: { value: (d) => context.report(message ? { node: d.node, message } : d) },
+      });
+      return origine.create(relaye);
+    },
+  };
+}
+
+/**
+ * `no-restricted-disable` d'eslint-comments, sous notre message, rapporté à la colonne -1 comme
+ * ses autres règles : posé sur la directive, son rapport serait tu par la directive elle-même
+ * (`eslint-disable react/forbid-elements, conventions-ts/primitives`).
+ */
+function primitivesRegle(origine) {
+  return {
+    meta: {
+      ...origine.meta,
+      schema: [
+        {
+          type: 'object',
+          properties: { regles: { type: 'array', items: { type: 'string' } }, message: { type: 'string' } },
+          required: ['regles', 'message'],
+        },
+      ],
+    },
+    create(context) {
+      const { regles, message } = context.options[0];
+      const relaye = Object.create(context, {
+        options: { value: regles },
+        report: {
+          value: (d) =>
+            context.report({ loc: { start: { line: d.loc.start.line, column: -1 }, end: d.loc.end }, message }),
+        },
       });
       return origine.create(relaye);
     },
@@ -272,6 +309,8 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
     },
     ...(app ? structure({ dir, src, type, allow, fichiers }) : []),
     strict(dir),
+    // Après strict, qui coupe `no-deprecated` pour les autres types.
+    ...(type === 'expo' ? [obsolete()] : []),
     {
       name: 'conventions-ts/promesses-et-types',
       files: ['**/*.{ts,tsx}'],
@@ -452,7 +491,7 @@ function structure({ dir, src, type, allow, fichiers }) {
     },
     ...(type === 'api' ? [...trpc({ S, fichiers }), delai(fichiers)] : []),
     ...(type === 'next' ? design(S) : []),
-    ...(type === 'expo' ? [couleurs(fichiers)] : []),
+    ...(type === 'expo' ? [couleurs(fichiers), ...ui(S, fichiers), requetes(fichiers)] : []),
     // Dans un lib/, Cloudflare est permis : le bloc répète le reste des motifs.
     ...(type === 'next'
       ? [
@@ -612,8 +651,12 @@ function design(S) {
 }
 
 const UI_EXPO = ref('profils/expo.md', 'UI, tests et secrets');
+const DONNEES_EXPO = ref('profils/expo.md', 'Données');
+/** Les préfixes d'une classe de couleur de Tailwind. */
+const PREFIXES =
+  '(bg|text|border|ring|fill|stroke|shadow|placeholder|tint|from|via|to|divide|outline|decoration)';
 const PALETTE =
-  '/\\b(bg|text|border|ring|fill|stroke|shadow|placeholder|tint|from|via|to|divide|outline|decoration)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]/';
+  `/\\b${PREFIXES}-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]/`;
 /** expo : une couleur vient du thème (NativeWind sur Tailwind 3 : sa palette reste ouverte). */
 function couleurs(fichiers) {
   const exception = `une exception que le DESIGN.md du projet nomme : eslint-disable-next-line et sa raison (${UI_EXPO})`;
@@ -640,6 +683,135 @@ function couleurs(fichiers) {
         })),
       ],
     },
+  };
+}
+
+// esquery n'admet pas de `/` dans une regex : `\x2F` le remplace. Une ombre reste noire ;
+// `text-sm/6` est une hauteur de ligne ; `/[` n'est une opacité que devant un nombre.
+const TON_EN_DUR = `/\\b(?!shadow-black|text-(xs|sm|base|lg|\\d*xl)\\x2F)${PREFIXES}(-[xytrbsel]|-offset)?-((white|black)\\b|[a-z][a-z0-9-]*\\x2F(\\d|\\[[\\d.]))/`;
+
+/**
+ * expo : ce qui empêche une feature de refaire une primitive ou un formateur, chaque verrou à côté
+ * de ce qu'il protège : les tons et l'opacité dans components/ui/, `Controller` dans le champ de
+ * formulaire, les dates dans le module que le projet libère par un bloc de son eslint.config.
+ */
+function ui(S, fichiers) {
+  const primitive = `${S}components/ui/**`;
+  return [
+    {
+      name: 'conventions-ts/tokens',
+      files: [fichiers],
+      ignores: [...SANS_TESTS, primitive],
+      plugins: { 'conventions-ts': local() },
+      rules: {
+        'conventions-ts/tokens': [
+          'error',
+          ...[
+            'Literal[value=TON]',
+            'TemplateElement[value.raw=TON]',
+            // Un nom de couleur seul, en prop : `color="white"`, `stopColor="black"`.
+            "Literal[value=/^(white|black)$/]",
+          ].map((forme) => ({
+            selector: forme.replace('TON', TON_EN_DUR),
+            message: `un token du thème (text-primary-foreground, bg-accent), jamais white, black ni une opacité sur un token hors de components/ui/ : un ton qui manque devient un token ou une variante de la primitive (${UI_EXPO})`,
+          })),
+        ],
+      },
+    },
+    {
+      name: 'conventions-ts/dates',
+      files: [fichiers],
+      ignores: SANS_TESTS,
+      plugins: { 'conventions-ts': local() },
+      rules: {
+        'conventions-ts/dates': [
+          'error',
+          ...[
+            'CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]',
+            ":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
+            "Property[key.name='timeZone']",
+            // Le fuseau de l'appareil : le jour ou l'heure d'ailleurs (`setDay` n'existe pas).
+            'CallExpression[callee.property.name=/^((get|set)(FullYear|Month|Date|Hours)|getDay)$/]',
+          ].map((selector) => ({
+            selector,
+            message: `une date s'affiche et se calcule par le module de dates du projet, qui tient le fuseau du métier ; un nombre, par Intl.NumberFormat ; le module se libère par un bloc de l'eslint.config (${UI_EXPO})`,
+          })),
+        ],
+      },
+    },
+    {
+      name: 'conventions-ts/formulaires',
+      files: [fichiers],
+      ignores: [...SANS_TESTS, primitive],
+      plugins: { 'conventions-ts': local() },
+      rules: {
+        'conventions-ts/formulaires': [
+          'error',
+          {
+            paths: [
+              {
+                name: 'react-hook-form',
+                importNames: ['Controller', 'useController'],
+                message: `un champ passe par la primitive de formulaire de components/ui/ (libellé, ref, erreur), jamais un Controller à la main (${UI_EXPO})`,
+              },
+            ],
+          },
+        ],
+      },
+    },
+    {
+      // Une feature compose les primitives : couper le verrou du projet qui les impose, non.
+      name: 'conventions-ts/primitives',
+      files: [`${S}features/**/*.${EXT}`],
+      plugins: { 'conventions-ts': local() },
+      rules: {
+        'conventions-ts/primitives': [
+          'error',
+          {
+            regles: ['react/forbid-elements', 'conventions-ts/primitives'],
+            message: `une feature compose les primitives : la variante ou la primitive qui manque se crée dans components/ui/, jamais un eslint-disable de react/forbid-elements (${UI_EXPO})`,
+          },
+        ],
+      },
+    },
+  ];
+}
+
+/**
+ * expo : deux pièges de TanStack Query, sous leur forme écrite sur place. Échappent, et restent à la
+ * relecture (profils/expo.md § Données) : une fonction passée en `onSuccess`, un `await mutateAsync`
+ * suivi d'une invalidation, un booléen intermédiaire passé à `refreshing`.
+ */
+function requetes(fichiers) {
+  return {
+    name: 'conventions-ts/requetes',
+    files: [fichiers],
+    ignores: SANS_TESTS,
+    plugins: { 'conventions-ts': local() },
+    rules: {
+      'conventions-ts/requetes': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='refreshing'] Identifier[name=/^is(Refetching|Fetching)$/]",
+          message: `un pull-to-refresh tourne sur son geste (un état local), jamais sur isRefetching ni isFetching : un fetch de fond ferait tourner le spinner (${DONNEES_EXPO})`,
+        },
+        {
+          selector:
+            "Property[key.name='onSuccess'] CallExpression[callee.property.name=/^(invalidateQueries|refetchQueries)$/]",
+          message: `une invalidation va en onSettled de useMutation, jamais en onSuccess (un refus laisse le cache périmé) ni dans les options de mutate(), perdues au démontage (${DONNEES_EXPO})`,
+        },
+      ],
+    },
+  };
+}
+
+/** expo : une API dépréciée refusée (coupée pour les autres types : COUPEES). */
+function obsolete() {
+  return {
+    name: 'conventions-ts/obsolete',
+    // Le typed linting vient de strict, posé avant pour les mêmes fichiers.
+    files: ['**/*.{ts,tsx}'],
+    rules: { '@typescript-eslint/no-deprecated': 'error' },
   };
 }
 

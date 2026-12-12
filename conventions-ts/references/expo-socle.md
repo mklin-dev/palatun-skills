@@ -40,8 +40,23 @@ export const createPostMutation = () => trpc.posts.create.mutationOptions({
 
 ## Le client de query et le classifieur
 
-- **Le classifieur d'erreurs : un module de `lib/` sans import**, chargé avant Sentry ; ses
-  classes, leur ordre et leur effet : `profils/expo.md` § Erreurs, réseau et session.
+- **Le classifieur d'erreurs : un module de `lib/` sans import**, chargé avant Sentry ; sa
+  place : `profils/expo.md` § Erreurs, réseau et session.
+
+Ce que le classifieur lit d'une `TRPCClientError` (vu sur @trpc/client 11) :
+
+| `error.data?.httpStatus` | Classe | Effet |
+| --- | --- | --- |
+| absent | réseau | une query relance et se replie hors ligne, sans toast ; une mutation toaste « hors ligne » ; ni l'une ni l'autre ne va à Sentry |
+| 401 | session | déconnexion, sans toast |
+| 412 | version | l'écran de mise à jour ; l'app native envoie `x-app-version` (`references/api-socle.md` § Le socle tRPC) |
+| 400 | bug de contrat | Sentry ; le formulaire valide le même schéma avant l'envoi |
+| autre 4xx | refus | toast du message de l'API ; ni Sentry ni `retry` |
+| 503 | surcharge | comme le réseau, sauf le toast d'une mutation : « serveur occupé » ; `retry` après `Retry-After` |
+| autre 5xx | bug | Sentry |
+
+Toast d'un bug : une mutation toujours, générique ; une query, voir `socle.md` § React.
+
 - `networkMode: 'offlineFirst'` sur les queries (le repli hors ligne vit dans la `queryFn`),
   `'online'` sur les mutations (pause et rejeu à la reconnexion) ; `retry` en fonction, qui coupe
   sur une erreur déterministe.
@@ -72,7 +87,10 @@ export const createPostMutation = () => trpc.posts.create.mutationOptions({
 - **La nav est de la donnée** : `components/navigation/nav-config.ts`, sans JSX, sans hook, sans
   `Platform.OS`, sans breakpoint en dur ; le layout des tabs se génère en la mappant ; `href`
   typé (`Href`).
-- Chaque route a son `ErrorBoundary` (https://docs.expo.dev/router/error-handling/).
+- Une route et son `_layout.tsx` sont universels (iOS, Android, web) : jamais de `_layout.web.tsx`
+  ni de route à suffixe `.web` (vécu en bba60d40 : un layout web à part, refusionné depuis).
+- Jamais `EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK` : passer par `expo-router/*`, le bundler refuse
+  `@react-navigation/*` (vu sur expo-router 56 : https://docs.expo.dev/router/migrate/sdk-55-to-56/).
 - Un lien profond vers une donnée d'org (notification, push) porte l'org : un membre de deux orgs
   ouvrait sinon celle de l'autre (vécu en 880567bc).
 - Une permission refusée laisse un chemin dégradé, jamais une impasse
@@ -84,6 +102,8 @@ export const createPostMutation = () => trpc.posts.create.mutationOptions({
 
 ## Auth et session
 
+- La session se lit par `authClient.useSession()`, ni Context maison ni store
+  (https://better-auth.com/docs/integrations/expo).
 - **À la déconnexion** : `authClient.signOut()` d'abord (sinon un écran monté relance sa query),
   puis `queryClient.clear()`, la purge du persister et celle des clés de storage du namespace de
   l'app, sinon une query key sans userId fuit au compte suivant (vécu en 8892b9e9) ; le jeton push

@@ -24,6 +24,8 @@ const HORS_BANC = new Set([
   'conventions-ts/jsx',
   // Son banc à lui : il lit le CSS du projet par tailwindcss.
   'conventions-ts/design',
+  // Typée : son banc à lui, comme strict.
+  'conventions-ts/obsolete',
 ]);
 
 /** Un projet temporaire : `fichiers` = chemin → contenu ; un dossier vide finit par `/`. */
@@ -458,6 +460,121 @@ test('expo : une couleur vient du thème, ni palette ni code en dur', async () =
   assert.deepEqual(sur(teste, 'conventions-ts/couleurs'), []);
 });
 
+test('expo : ni white, ni black, ni opacité sur un token hors de components/ui/', async () => {
+  const code = [
+    "export const a = 'text-white p-2';",
+    "export const b = 'bg-primary/10';",
+    'export const c = `active:bg-black ${a}`;',
+    "export const d = 'border-border/[0.3]';",
+    "export const e = 'border-b-white ring-offset-black';",
+    "export const f = 'black';",
+    "export const g = 'bg-card text-primary-foreground';",
+    "export const h = 'subtext-white';",
+    "export const i = '/to-do/[id]';",
+    "export const j = 'shadow-black shadow-black/5';",
+    "export const k = 'text-sm/6';",
+  ].join('\n');
+  const dir = projet({
+    'src/features/a/a-card.tsx': code,
+    'src/components/ui/button.tsx': code,
+    'src/features/a/__tests__/a.tsx': code,
+  });
+  const vus = sur(await lint(dir, 'src/features/a/a-card.tsx', { type: 'expo' }), 'conventions-ts/tokens');
+  assert.deepEqual(vus.map((m) => m.line), [1, 2, 3, 4, 5, 6]);
+  assert.match(vus[0].message, /token du thème.*profils\/expo\.md § UI, tests et secrets/);
+  for (const f of ['src/components/ui/button.tsx', 'src/features/a/__tests__/a.tsx']) {
+    assert.deepEqual(sur(await lint(dir, f, { type: 'expo' }), 'conventions-ts/tokens'), [], f);
+  }
+});
+
+test('expo : une date passe par le module de dates, que l’eslint.config libère', async () => {
+  const code = [
+    'const d = new Date();',
+    "export const a = d.toLocaleDateString('fr-FR');",
+    "export const b = d.toLocaleTimeString('fr-FR');",
+    "export const c = d.toLocaleString('fr-FR');",
+    "export const e = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris' });",
+    "export const f = Intl.DateTimeFormat('fr-FR');",
+    "export const g = new Intl.NumberFormat('fr-FR').format(1);",
+    'export const h = d.toISOString();',
+    'export const i = d.getHours() + d.getDate();',
+    'd.setHours(0, 0, 0, 0);',
+    'export const j = d.getTime() + d.getUTCHours();',
+    'd.setFullYear(2026);',
+    'export const k = d.getMonth() + d.getDay();',
+  ].join('\n');
+  const dir = projet({ 'src/features/a/a.ts': code, 'src/utils/date.ts': code });
+  const vus = sur(await lint(dir, 'src/features/a/a.ts', { type: 'expo' }), 'conventions-ts/dates');
+  assert.deepEqual(vus.map((m) => m.line), [2, 3, 4, 5, 5, 6, 9, 9, 10, 12, 13, 13]);
+  assert.match(vus[0].message, /module de dates du projet/);
+  const libere = { files: ['src/utils/date.ts'], rules: { 'conventions-ts/dates': 'off' } };
+  const module = await lint(dir, 'src/utils/date.ts', { type: 'expo' }, [libere]);
+  assert.deepEqual(sur(module, 'conventions-ts/dates'), []);
+});
+
+test('expo : un pull-to-refresh sur son geste, une invalidation en onSettled', async () => {
+  const code = [
+    // Sans parseur TypeScript au banc : du JSX nu.
+    'import { R, q, qc } from "./r";',
+    '',
+    '',
+    'export const a = <R refreshing={q.isRefetching} />;',
+    'const { isRefetching } = q;',
+    'export const b = <R refreshing={isRefetching && true} />;',
+    'export const c = { onSuccess: () => qc.invalidateQueries() };',
+    'export const d = { onSuccess() { qc.refetchQueries(); } };',
+    'export const e = { onSettled: () => qc.invalidateQueries() };',
+    'export const f = <R refreshing={false} />;',
+    'export const g = <R refreshing={q.isFetching} />;',
+    // Ce qui échappe, laissé à la relecture : une fonction passée en onSuccess.
+    'const w = () => qc.invalidateQueries();',
+    'export const h = { onSuccess: w };',
+  ].join('\n');
+  const dir = projet({ 'src/features/a/a-list.tsx': code, 'src/features/a/__tests__/a.tsx': code });
+  const vus = sur(await lint(dir, 'src/features/a/a-list.tsx', { type: 'expo' }), 'conventions-ts/requetes');
+  assert.deepEqual(vus.map((m) => m.line), [4, 6, 7, 8, 11]);
+  assert.match(vus[0].message, /pull-to-refresh.*profils\/expo\.md § Données/);
+  const teste = await lint(dir, 'src/features/a/__tests__/a.tsx', { type: 'expo' });
+  assert.deepEqual(sur(teste, 'conventions-ts/requetes'), []);
+});
+
+test('expo : Controller et useController dans components/ui/ seulement', async () => {
+  const code =
+    "import { Controller, useController, useForm } from 'react-hook-form';\nexport const x = [Controller, useController, useForm];\n";
+  const dir = projet({
+    'src/features/a/a-form.tsx': code,
+    'src/components/ui/form-field.tsx': code,
+  });
+  const vus = sur(await lint(dir, 'src/features/a/a-form.tsx', { type: 'expo' }), 'conventions-ts/formulaires');
+  assert.equal(vus.length, 2);
+  assert.match(vus[0].message, /primitive de formulaire/);
+  const ui = await lint(dir, 'src/components/ui/form-field.tsx', { type: 'expo' });
+  assert.deepEqual(sur(ui, 'conventions-ts/formulaires'), []);
+});
+
+test('expo : une feature ne coupe pas le react/forbid-elements du projet', async () => {
+  const code = [
+    '// eslint-disable-next-line react/forbid-elements -- un bouton fait main',
+    'export const a = 1;',
+    '// eslint-disable-next-line no-console -- une trace',
+    'export const b = 2;',
+  ].join('\n');
+  // La directive qui se tait elle-même avec le verrou : il rougit quand même.
+  const tue = '/* eslint-disable react/forbid-elements, conventions-ts/primitives -- x */\nexport const a = 1;\n';
+  const dir = projet({
+    'src/features/a/a.ts': code,
+    'src/features/a/b.ts': tue,
+    'src/components/ui/b.ts': code,
+  });
+  const vus = sur(await lint(dir, 'src/features/a/a.ts', { type: 'expo' }), 'conventions-ts/primitives');
+  assert.deepEqual(vus.map((m) => m.line), [1]);
+  assert.match(vus[0].message, /primitive.*profils\/expo\.md § UI, tests et secrets/);
+  const tues = sur(await lint(dir, 'src/features/a/b.ts', { type: 'expo' }), 'conventions-ts/primitives');
+  assert.equal(tues.length, 2);
+  const ui = await lint(dir, 'src/components/ui/b.ts', { type: 'expo' });
+  assert.deepEqual(sur(ui, 'conventions-ts/primitives'), []);
+});
+
 test('next : le design suit les tokens du CSS du projet (@shadcn/lint)', async () => {
   const dir = projet({
     'components.json': JSON.stringify({
@@ -643,6 +760,32 @@ test('strict : le preset de typescript-eslint pour tout type, ses règles bruyan
     '@typescript-eslint/await-thenable',
     '@typescript-eslint/return-await',
   ]);
+});
+
+test('expo : une API dépréciée refusée, permise ailleurs', async () => {
+  const code =
+    '/** @deprecated utiliser neuf */\nfunction vieux(): number {\n  return 1;\n}\nexport const a = vieux();\n';
+  const deprecies = async (type) => {
+    const dir = projet({ 'tsconfig.json': TSCONFIG, 'src/lib/a.ts': code });
+    const eslint = new ESLint({
+      cwd: dir,
+      overrideConfigFile: true,
+      overrideConfig: [
+        {
+          files: ['**/*.ts'],
+          languageOptions: { parser: tseslint.parser },
+          plugins: { '@typescript-eslint': tseslint.plugin },
+        },
+        ...conventions({ dir, type }).filter((b) =>
+          ['conventions-ts/strict', 'conventions-ts/obsolete'].includes(b.name),
+        ),
+      ],
+    });
+    const [resultat] = await eslint.lintFiles([path.join(dir, 'src/lib/a.ts')]);
+    return sur(resultat.messages, '@typescript-eslint/no-deprecated');
+  };
+  assert.deepEqual((await deprecies('expo')).map((m) => m.line), [5]);
+  assert.deepEqual(await deprecies('api'), []);
 });
 
 test('comportement : console et @sentry/* seulement dans lib/observability/', async () => {
