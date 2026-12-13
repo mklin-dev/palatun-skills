@@ -80,7 +80,9 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
   `structure()`, `eslint.mjs`) ; en `api`, un `fetch` sans délai ; en `next`, le design par
   `@shadcn/lint` (Tailwind 4) ; en `expo`, une couleur hors du thème, un ton ou une opacité en dur, une
   date hors du module de dates (libéré par un bloc de l'eslint.config du projet), un `Controller` hors
-  de `components/ui/`, un `eslint-disable` de `react/forbid-elements` dans une feature, un pull-to-refresh sur
+  de `components/ui/`, un `eslint-disable` de `react/forbid-elements` dans une feature, une primitive
+  restylée hors de `components/ui/` (`shadcn/no-restyle` seul, sa mise en page permise ; son `contract`,
+  un bloc du projet sans redéclarer le plugin, que le paquet pose), un pull-to-refresh sur
   `isRefetching`, une invalidation en `onSuccess`, une API dépréciée (`profils/expo.md` § UI, tests et
   secrets ; le pull-to-refresh et l'invalidation : `profils/expo.md` § Données) ;
 - **pour tout type, le preset `strict-type-checked`** de typescript-eslint, moins ses règles qui

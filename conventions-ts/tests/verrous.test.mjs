@@ -575,6 +575,40 @@ test('expo : une feature ne coupe pas le react/forbid-elements du projet', async
   assert.deepEqual(sur(ui, 'conventions-ts/primitives'), []);
 });
 
+test('expo : une feature place une primitive, ne la restyle pas (NativeWind sur Tailwind 3)', async () => {
+  const card = "import { View } from 'react-native';\nexport const Card = (p: { className?: string }) => <View className={p.className} />;\n";
+  const dir = projet({
+    // NativeWind sur Tailwind 3 : components.json de shadcn, CSS sans @import "tailwindcss".
+    'package.json': '{ "name": "app" }\n',
+    'components.json': JSON.stringify({
+      tailwind: { config: 'tailwind.config.js', css: 'src/global.css', cssVariables: true },
+      aliases: { components: '@/components', ui: '@/components/ui', utils: '@/utils/cn' },
+    }),
+    'tailwind.config.js': "module.exports = { content: ['./src/**/*.tsx'], presets: [] };\n",
+    'src/global.css': '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n',
+    'src/components/ui/card.tsx': card,
+    'src/components/ui/carte-pleine.tsx':
+      "import { Card } from './card';\nexport const C = () => <Card className=\"p-4 bg-muted\" />;\n",
+    'src/features/a/a-card.tsx':
+      "import { Card } from '../../components/ui/card';\nexport const A = () => <Card className=\"p-4\" />;\n",
+    'src/features/a/b-card.tsx':
+      "import { Card } from '../../components/ui/card';\nexport const B = () => <Card className=\"mt-4 w-full\" />;\n",
+    'src/features/a/c-card.tsx':
+      "import { Card } from '../../components/ui/card';\n// eslint-disable-next-line shadcn/no-restyle -- un ajustement\nexport const C = () => <Card className=\"p-4\" />;\n",
+  });
+  const RESTYLE = 'shadcn/no-restyle';
+  rougit(await lint(dir, 'src/features/a/a-card.tsx', { type: 'expo' }), RESTYLE, 'p-4.*profils/expo\\.md § UI, tests et secrets');
+  assert.deepEqual(sur(await lint(dir, 'src/features/a/b-card.tsx', { type: 'expo' }), RESTYLE), []);
+  assert.deepEqual(sur(await lint(dir, 'src/components/ui/carte-pleine.tsx', { type: 'expo' }), RESTYLE), []);
+  // Le verrou ne se coupe pas dans une feature.
+  rougit(await lint(dir, 'src/features/a/c-card.tsx', { type: 'expo' }), 'conventions-ts/primitives', 'shadcn/no-restyle');
+  // Un bloc du projet règle la règle sur ses propres fichiers, sans redéclarer le plugin.
+  const projetRegle = [{ files: ['src/**/*.tsx'], rules: { [RESTYLE]: ['error', { allow: ['layout', 'spacing'] }] } }];
+  assert.deepEqual(sur(await lint(dir, 'src/features/a/a-card.tsx', { type: 'expo' }, projetRegle), RESTYLE), []);
+  // En next, le même verrou vient de design() : pas de second bloc.
+  assert.ok(!conventions({ dir, type: 'next' }).some((b) => b.name === 'conventions-ts/restyle'));
+});
+
 test('next : le design suit les tokens du CSS du projet (@shadcn/lint)', async () => {
   const dir = projet({
     'components.json': JSON.stringify({
@@ -592,7 +626,7 @@ test('next : le design suit les tokens du CSS du projet (@shadcn/lint)', async (
   const eslint = new ESLint({
     cwd: dir,
     overrideConfigFile: true,
-    overrideConfig: [PRESET, ...conventions({ dir, type: 'next' }).filter((b) => b.name.startsWith('conventions-ts/design'))],
+    overrideConfig: [PRESET, ...conventions({ dir, type: 'next' }).filter((b) => /^conventions-ts\/(design|shadcn)/.test(b.name))],
   });
   const resultats = await eslint.lintFiles([path.join(dir, 'src/features/a/*.tsx')]);
   const [a, b] = resultats.sort((x, y) => x.filePath.localeCompare(y.filePath));

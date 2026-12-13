@@ -7,7 +7,8 @@
 // eslint-config-expo), résolveur des alias `@/` compris ; l'arbre et les noms, des deux plugins du
 // paquet, posés pour une app (`expo`, `next`, `api`), comme le verrou 3 ; en `api` les verrous de
 // tRPC (profils/api.md § Procédures) et le délai d'un `fetch`, en `next` le design
-// (`@shadcn/lint`), en `expo` les couleurs du thème, ce qui refait une primitive (ui()) et les pièges de TanStack
+// (`@shadcn/lint`), en `expo` les couleurs du thème, ce qui refait une primitive (ui()), ce qui la
+// restyle (restyle()) et les pièges de TanStack
 // Query (requetes()). Le code serveur ajoute comportement() : le
 // journal, Sentry, le `catch`.
 import { existsSync, readdirSync } from 'node:fs';
@@ -491,7 +492,9 @@ function structure({ dir, src, type, allow, fichiers }) {
     },
     ...(type === 'api' ? [...trpc({ S, fichiers }), delai(fichiers)] : []),
     ...(type === 'next' ? design(S) : []),
-    ...(type === 'expo' ? [couleurs(fichiers), ...ui(S, fichiers), requetes(fichiers)] : []),
+    ...(type === 'expo'
+      ? [couleurs(fichiers), ...ui(S, fichiers), ...restyle(S), requetes(fichiers)]
+      : []),
     // Dans un lib/, Cloudflare est permis : le bloc répète le reste des motifs.
     ...(type === 'next'
       ? [
@@ -616,18 +619,24 @@ function delai(fichiers) {
   };
 }
 
+/**
+ * @shadcn/lint déclaré pour tout fichier, sans règle : un bloc du projet règle une règle `shadcn/*`
+ * (un `contract` de no-restyle) sur ses propres `files` sans redéclarer le plugin, ce qui ferait
+ * échouer ESLint dès que sa copie diffère de celle du paquet.
+ */
+const SHADCN = () => ({ name: 'conventions-ts/shadcn', plugins: { shadcn: charger('@shadcn/lint').plugin } });
+
 const UI_NEXT = ref('profils/next.md', 'UI et tests');
 /**
  * next : le design de Tailwind 4 tenu par @shadcn/lint (les tokens du CSS du projet, ses
  * primitives) ; une primitive de components/ui/ se restyle, le reste les compose.
  */
 function design(S) {
-  const { plugin: shadcn } = charger('@shadcn/lint');
   return [
+    SHADCN(),
     {
       name: 'conventions-ts/design',
       files: [`${S}{app,features,components}/**/*.tsx`],
-      plugins: { shadcn },
       settings: {
         shadcn: { note: `Lire le DESIGN.md du projet : ses primitives, les tokens de son CSS (${UI_NEXT})` },
       },
@@ -768,11 +777,31 @@ function ui(S, fichiers) {
         'conventions-ts/primitives': [
           'error',
           {
-            regles: ['react/forbid-elements', 'conventions-ts/primitives'],
-            message: `une feature compose les primitives : la variante ou la primitive qui manque se crée dans components/ui/, jamais un eslint-disable de react/forbid-elements (${UI_EXPO})`,
+            regles: ['react/forbid-elements', 'shadcn/no-restyle', 'conventions-ts/primitives'],
+            message: `une feature compose les primitives : la variante ou la primitive qui manque se crée dans components/ui/, jamais un eslint-disable de react/forbid-elements ni de shadcn/no-restyle (${UI_EXPO})`,
           },
         ],
       },
+    },
+  ];
+}
+
+/**
+ * expo : une feature ne restyle pas une primitive de components/ui/, seulement sa place (la mise en
+ * page). Le seul `no-restyle` de @shadcn/lint : il classe les classes par sa propre grammaire, sans
+ * lire le Tailwind 3 de NativeWind, qui ferait rougir ses autres règles.
+ */
+function restyle(S) {
+  return [
+    SHADCN(),
+    {
+      name: 'conventions-ts/restyle',
+      files: [`${S}{app,features,components}/**/*.tsx`],
+      ignores: [...SANS_TESTS, `${S}components/ui/**`],
+      settings: {
+        shadcn: { note: `une variante de la primitive, ou une nouvelle, dans components/ui/ (${UI_EXPO})` },
+      },
+      rules: { 'shadcn/no-restyle': ['error', { allow: ['layout'] }] },
     },
   ];
 }
