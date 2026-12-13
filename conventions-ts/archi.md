@@ -28,7 +28,8 @@ L'arbre de chaque type : son profil (`profils/`), § Squelette.
 - Le lint tient cet arbre en liste blanche, l'intérieur d'une feature compris, quand le projet
   déclare son `type` ; son propre s'y ajoute par `allow` (`setup.md` § ESLint). Le code fait foi
   (`arbre()`, dans `eslint.mjs`).
-- Un nouveau projet part du gabarit officiel, donc de `src/` (`@/*` → `./src/*`). Un projet
+- Un nouveau projet part du gabarit officiel, avec `src/` (`--src-dir` : `create-next-app` ne le
+  pose plus par défaut, vu sur next 16.5 ; `@/*` → `./src/*`). Un projet
   existant à la racine ne migre pas : l'alias suffit, et le lint commun le prend par `src: '.'`
   (`setup.md` § ESLint).
 - Un projet qui a déjà un `utils/` le garde et y range ses nouveaux helpers purs ; le lint

@@ -85,7 +85,8 @@ export async function updateInvoice(input: unknown) {
 
 ## Cache
 
-- `'use cache'` vient avec l'option `cacheComponents`, que `create-next-app` active : la lire dans
+- `'use cache'` vient avec l'option `cacheComponents`, que `create-next-app` active (vu sur next
+  16.5) : la lire dans
   la doc de la version installée avant d'en dépendre. vinext ne la gère qu'en partie :
   `npx vinext check`, sinon couper l'option (vu sur vinext 1).
 - Avec `cacheComponents`, `dynamicParams` est interdit et `generateStaticParams` rend au moins un

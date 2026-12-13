@@ -8,6 +8,7 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | `moduleResolution: node`, `strict` par défaut | `setup.md` § TypeScript — config | https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/ · https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ |
 | `enum`, `import type` | `setup.md` § TypeScript — config | https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly |
 | `useEffect(async…)` | `setup.md` § ESLint | https://typescript-eslint.io/rules/no-misused-promises/ · essai local TS 6.0.3, `@types/react` 19 |
+| `src/`, `reactCompiler`, `cacheComponents` : les défauts de `create-next-app` | `archi.md` § Squelette · `socle.md` § React · `references/next-socle.md` § Cache | essai local `create-next-app@16.5.1 --yes` (2026-12-13) : `app/` à la racine, sans `babel-plugin-react-compiler`, `cacheComponents: true` |
 | `react-hooks` des presets | `setup.md` § ESLint | tarball `eslint-config-next@16.4.3` `dist/index.js` · https://github.com/facebook/react/blob/main/packages/eslint-plugin-react-hooks/README.md |
 | `<Activity hidden>` | `references/react-details.md` | https://react.dev/reference/react/Activity · https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents |
 | `try` non compilé | `references/react-details.md` | tarball `babel-plugin-react-compiler@1.0.0` `dist/index.js` (« Support ThrowStatement inside of try/catch », « Support value blocks… within a try/catch statement ») |

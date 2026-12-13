@@ -45,7 +45,7 @@ ligne : règle, pourquoi, verrou (`SKILL.md` § Le registre).
 | Règle | Pourquoi | Verrou |
 | --- | --- | --- |
 | Les données passent par le Server Component (web) ou TanStack Query (mobile), jamais par un fetch dans un `useEffect` | un fetch en effet gère ses courses à la main : https://react.dev/learn/you-might-not-need-an-effect#fetching-data | relecture |
-| Pas de `useMemo`, `useCallback` ni `React.memo` : le Compiler mémoïse ; une référence stable qu'exige une lib non React ou une dépendance d'effet reste permise, une mémo existante aussi | enlever une mémo change la sortie compilée : https://react.dev/learn/react-compiler/introduction | relecture |
+| Pas de `useMemo`, `useCallback` ni `React.memo` : le Compiler mémoïse (`reactCompiler: true`, que `create-next-app` laisse coupé, vu sur next 16.5) ; une référence stable qu'exige une lib non React ou une dépendance d'effet reste permise, une mémo existante aussi | enlever une mémo change la sortie compilée : https://react.dev/learn/react-compiler/introduction | relecture |
 | Un écran ou un onglet masqué dont l'état doit survivre (scroll, saisie) : `<Activity>` | https://react.dev/reference/react/Activity ; ses pièges : `references/react-details.md` | relecture |
 | Formulaires : React Hook Form + `zodResolver`, web et mobile, schéma partagé | `<form action>` et `useActionState` n'existent pas en React Native : un seul défaut | relecture |
 | TanStack Query sur le web Next seulement pour rafraîchir un bloc, une liste infinie ou un cache partagé ; jamais une Server Action dans une `queryFn` | les Server Actions partent en série : https://nextjs.org/docs/app/guides/server-actions#sequential-dispatch-on-the-client | relecture |
