@@ -1,6 +1,6 @@
 {
   "name": "@palatun/conventions-ts",
-  "version": "1.0.85",
+  "version": "1.0.87",
   "description": "Conventions TypeScript partagées : le skill pour les agents, le lint commun.",
   "repository": {
     "type": "git",
@@ -37,7 +37,7 @@
     "eslint": "^9.35 || ^10"
   },
   "devDependencies": {
-    "@trpc/server": "11.31.6",
+    "@trpc/server": "11.32.2",
     "@types/node": "26.6.11",
     "eslint": "9.39.5",
     "eslint-import-resolver-typescript": "4.4.5",
