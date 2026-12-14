@@ -55,11 +55,17 @@ typescript-eslint a les siens.
 ## Les fichiers
 
 - `socle.md` : les règles de tout projet TS, React compris.
-- `profils/api.md` · `profils/expo.md` · `profils/next.md` : le profil d'une API maison, d'une
-  app Expo, d'une app Next.
+- Un profil par type d'app (`conventions({ type })`), sa recette dans `references/` :
+
+| Type | Profil | Recette | Design |
+| --- | --- | --- | --- |
+| `next` | `profils/next.md` | `references/next-socle.md` | `ferme` (défaut, un logiciel) ou `libre` (un site), un bouton par la primitive |
+| `expo` | `profils/expo.md` | `references/expo-socle.md` | le thème, les primitives de `components/ui/` |
+| `api` | `profils/api.md` | `references/api-socle.md` | aucun |
+
 - `archi.md` : l'organisation d'une app par feature, à lire avant d'en ranger une.
 - `setup.md` : socle d'un projet, tsconfig, lint, knip, `AGENTS.md` et docs d'un projet.
-- `references/` : Sentry, pnpm, la base, socle d'une API, d'une app Expo et d'une app Next, cas rares de React.
+- `references/` : les recettes ci-dessus, Sentry, pnpm, la base, cas rares de React.
 - `eslint.mjs` : le lint commun (`setup.md` § ESLint).
 - `plop/` : le générateur d'une API maison (`references/api-socle.md` § Le générateur).
 - `sources.md` : d'où vient chaque règle des fichiers d'un type ; dans le dépôt du skill, pas

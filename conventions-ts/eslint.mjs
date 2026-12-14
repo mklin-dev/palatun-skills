@@ -1,13 +1,13 @@
 // Le lint commun de conventions-ts : ce qui est identique dans chaque projet (setup.md § ESLint).
 // Publié dans le paquet @palatun/conventions-ts, installé par chaque dépôt, jamais retouché dans
-// un dépôt ; ce qui est propre au projet (TanStack Query, réglage du typed linting, bouton) reste
-// dans son eslint.config, après conventions().
+// un dépôt ; ce qui est propre au projet (TanStack Query, réglage du typed linting, bouton hors de
+// next) reste dans son eslint.config, après conventions().
 //
 // `import`, `@typescript-eslint` et `react` viennent du preset (eslint-config-next ou
 // eslint-config-expo), résolveur des alias `@/` compris ; l'arbre et les noms, des deux plugins du
 // paquet, posés pour une app (`expo`, `next`, `api`), comme le verrou 3 ; en `api` les verrous de
 // tRPC (profils/api.md § Procédures) et le délai d'un `fetch`, en `next` le design
-// (`@shadcn/lint`), en `expo` les couleurs du thème, ce qui refait une primitive (ui()), ce qui la
+// (`@shadcn/lint`, `ferme` ou `libre`), le bouton et `server-only` d'un `.data.ts`, en `expo` les couleurs du thème, ce qui refait une primitive (ui()), ce qui la
 // restyle (restyle()) et les pièges de TanStack
 // Query (requetes()). Le code serveur ajoute comportement() : le
 // journal, Sentry, le `catch`.
@@ -46,6 +46,7 @@ function local() {
       tokens: natives.get('no-restricted-syntax'),
       dates: natives.get('no-restricted-syntax'),
       requetes: natives.get('no-restricted-syntax'),
+      'server-only': natives.get('no-restricted-syntax'),
       formulaires: natives.get('no-restricted-imports'),
       primitives: primitivesRegle(directives['no-restricted-disable']),
       'require-description': directives['require-description'],
@@ -204,7 +205,7 @@ function arbre(type) {
 }
 
 /**
- * @param {{ dir: string, src?: string, type: 'expo' | 'next' | 'api' | 'lib', allow?: string[] }} options
+ * @param {{ dir: string, src?: string, type: 'expo' | 'next' | 'api' | 'lib', allow?: string[], design?: 'ferme' | 'libre' }} options
  *   dir : le dossier de l'eslint.config qui appelle conventions() (import.meta.dirname, ou
  *   __dirname en CommonJS), qui porte `src/` et son tsconfig. Une config partagée par plusieurs
  *   apps le reçoit de chacune : process.cwd() change selon qui lance ESLint (éditeur, hook).
@@ -215,8 +216,10 @@ function arbre(type) {
  *   `*.queries.ts` : ACCES) ; `lib` (un paquet partagé, un outil) : le socle seul, sans arbre.
  *   allow : les chemins propres au projet, depuis src/ (un dossier ou un motif), chacun avec sa
  *   raison dans la doc du projet.
+ *   design (next) : `ferme`, le défaut, un logiciel aux seules primitives ; `libre`, un site à
+ *   direction faite main : valeurs arbitraires, classes maison et styles inline permis (DESIGNS).
  */
-export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
+export function conventions({ dir, src = 'src', type, allow = [], design: choix } = {}) {
   if (type === undefined) {
     throw new Error(
       "conventions-ts : type requis : conventions({ dir, type: 'expo' }) pour une app Expo, " +
@@ -225,6 +228,12 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
   }
   if (!TYPES.includes(type)) {
     throw new Error(`conventions-ts : type ${type} inconnu (expo, next, api ou lib).`);
+  }
+  if (choix !== undefined && type !== 'next') {
+    throw new Error(`conventions-ts : design ne vaut qu'en next (type ${type}).`);
+  }
+  if (choix !== undefined && !Object.hasOwn(DESIGNS, choix)) {
+    throw new Error(`conventions-ts : design ${choix} inconnu (ferme ou libre).`);
   }
   const app = type !== 'lib';
   if (allow.length && !app) {
@@ -308,7 +317,7 @@ export function conventions({ dir, src = 'src', type, allow = [] } = {}) {
         ? { 'import/no-restricted-paths': ['error', { basePath: dir, zones }] }
         : {},
     },
-    ...(app ? structure({ dir, src, type, allow, fichiers }) : []),
+    ...(app ? structure({ dir, src, type, allow, fichiers, design: choix ?? 'ferme' }) : []),
     strict(dir),
     // Après strict, qui coupe `no-deprecated` pour les autres types.
     ...(type === 'expo' ? [obsolete()] : []),
@@ -394,7 +403,7 @@ function strict(dir) {
 }
 
 /** Les blocs d'un type : l'arbre, les noms, les imports (archi.md § Règle d'import et verrou). */
-function structure({ dir, src, type, allow, fichiers }) {
+function structure({ dir, src, type, allow, fichiers, design: choix }) {
   const checkFile = charger('eslint-plugin-check-file');
   const S = src === '.' ? '' : `${src}/`;
   const propres = allow.flatMap((a) => {
@@ -491,7 +500,7 @@ function structure({ dir, src, type, allow, fichiers }) {
       rules: { 'conventions-ts/acces': ['error', { patterns: ACCES[type].patterns }] },
     },
     ...(type === 'api' ? [...trpc({ S, fichiers }), delai(fichiers)] : []),
-    ...(type === 'next' ? design(S) : []),
+    ...(type === 'next' ? [...design(S, choix, fichiers), serveur(fichiers)] : []),
     ...(type === 'expo'
       ? [couleurs(fichiers), ...ui(S, fichiers), ...restyle(S), requetes(fichiers)]
       : []),
@@ -628,10 +637,21 @@ const SHADCN = () => ({ name: 'conventions-ts/shadcn', plugins: { shadcn: charge
 
 const UI_NEXT = ref('profils/next.md', 'UI et tests');
 /**
- * next : le design de Tailwind 4 tenu par @shadcn/lint (les tokens du CSS du projet, ses
- * primitives) ; une primitive de components/ui/ se restyle, le reste les compose.
+ * Les règles de @shadcn/lint qu'un design `libre` (un site à direction faite main) laisse libres :
+ * ses classes maison, ses valeurs arbitraires, ses styles inline. Couleurs hors tokens, classes
+ * dynamiques et restyle d'une primitive restent refusés dans les deux.
  */
-function design(S) {
+const DESIGNS = {
+  ferme: [],
+  libre: ['shadcn/no-unknown-classes', 'shadcn/no-arbitrary-values', 'shadcn/no-inline-styles'],
+};
+/**
+ * next : le design de Tailwind 4 tenu par @shadcn/lint (les tokens du CSS du projet, ses
+ * primitives), selon `choix` (DESIGNS) ; une primitive de components/ui/ se restyle, le reste les
+ * compose, et un `<button>` brut ne vit que dans components/ui/ (react/forbid-elements).
+ */
+function design(S, choix, fichiers) {
+  const libres = DESIGNS[choix];
   return [
     SHADCN(),
     {
@@ -640,15 +660,17 @@ function design(S) {
       settings: {
         shadcn: { note: `Lire le DESIGN.md du projet : ses primitives, les tokens de son CSS (${UI_NEXT})` },
       },
-      rules: {
-        'shadcn/no-raw-colors': 'error',
-        // Un gabarit de grille est propre à son écran : Tailwind n'en a pas d'échelle.
-        'shadcn/no-arbitrary-values': ['error', { allow: ['grid-cols-*', 'grid-rows-*'] }],
-        'shadcn/no-unknown-classes': 'error',
-        'shadcn/no-inline-styles': 'error',
-        'shadcn/require-static-classes': 'error',
-        'shadcn/no-restyle': ['error', { allow: ['layout'] }],
-      },
+      rules: Object.fromEntries(
+        Object.entries({
+          'shadcn/no-raw-colors': 'error',
+          // Un gabarit de grille est propre à son écran : Tailwind n'en a pas d'échelle.
+          'shadcn/no-arbitrary-values': ['error', { allow: ['grid-cols-*', 'grid-rows-*'] }],
+          'shadcn/no-unknown-classes': 'error',
+          'shadcn/no-inline-styles': 'error',
+          'shadcn/require-static-classes': 'error',
+          'shadcn/no-restyle': ['error', { allow: ['layout'] }],
+        }).filter(([regle]) => !libres.includes(regle)),
+      ),
     },
     {
       name: 'conventions-ts/design-primitives',
@@ -656,7 +678,50 @@ function design(S) {
       // Les primitives restent telles que shadcn les livre, valeurs arbitraires comprises.
       rules: { 'shadcn/no-restyle': 'off', 'shadcn/no-arbitrary-values': 'off' },
     },
+    {
+      // Un bouton refait hors des primitives : le plugin `react` vient du preset (eslint-config-next).
+      // Un projet qui pose la même règle après conventions() la remplace, son message compris.
+      name: 'conventions-ts/bouton',
+      // Les fichiers de l'app seuls (`fichiers`), même à la racine : ni e-mails ni scripts.
+      files: [[fichiers, '**/*.{jsx,tsx}']],
+      ignores: [...SANS_TESTS, `${S}components/ui/**`],
+      rules: {
+        'react/forbid-elements': [
+          'error',
+          {
+            forbid: [
+              {
+                element: 'button',
+                message: `un bouton passe par la primitive de components/ui/ que nomme le DESIGN.md du projet : la variante qui manque s'y ajoute ; un contrôle qui n'est pas un bouton (interrupteur, carte pressable) : eslint-disable-next-line et sa raison (${UI_NEXT})`,
+              },
+            ],
+          },
+        ],
+      },
+    },
   ];
+}
+
+/**
+ * next : un `.data.ts` lit la base ou un secret ; son premier nœud, `import 'server-only'`, fait
+ * échouer le build qui l'importerait côté client. Un commentaire d'en-tête passe (hors de l'AST).
+ */
+function serveur(fichiers) {
+  return {
+    name: 'conventions-ts/server-only',
+    files: [[fichiers, '**/*.data.{ts,tsx}']],
+    ignores: SANS_TESTS,
+    plugins: { 'conventions-ts': local() },
+    rules: {
+      'conventions-ts/server-only': [
+        'error',
+        {
+          selector: "Program > :first-child:not(ImportDeclaration[source.value='server-only'])",
+          message: `un .data.ts commence par import 'server-only' : sans lui, la base ou un secret partiraient dans le bundle client (${ref('profils/next.md', 'Données')})`,
+        },
+      ],
+    },
+  };
 }
 
 const UI_EXPO = ref('profils/expo.md', 'UI, tests et secrets');

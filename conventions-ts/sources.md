@@ -8,7 +8,7 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | `moduleResolution: node`, `strict` par défaut | `setup.md` § TypeScript — config | https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/ · https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/ |
 | `enum`, `import type` | `setup.md` § TypeScript — config | https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly |
 | `useEffect(async…)` | `setup.md` § ESLint | https://typescript-eslint.io/rules/no-misused-promises/ · essai local TS 6.0.3, `@types/react` 19 |
-| `src/`, `reactCompiler`, `cacheComponents` : les défauts de `create-next-app` | `archi.md` § Squelette · `socle.md` § React · `references/next-socle.md` § Cache | essai local `create-next-app@16.5.1 --yes` (2026-12-13) : `app/` à la racine, sans `babel-plugin-react-compiler`, `cacheComponents: true` |
+| `src/`, `reactCompiler`, `cacheComponents` : les défauts de `create-next-app` | `archi.md` § Squelette · `socle.md` § React | essai local `create-next-app@16.5.1 --yes` (2026-12-13) : `app/` à la racine, sans `babel-plugin-react-compiler`, `cacheComponents: true` |
 | `react-hooks` des presets | `setup.md` § ESLint | tarball `eslint-config-next@16.4.3` `dist/index.js` · https://github.com/facebook/react/blob/main/packages/eslint-plugin-react-hooks/README.md |
 | `<Activity hidden>` | `references/react-details.md` | https://react.dev/reference/react/Activity · https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheComponents |
 | `try` non compilé | `references/react-details.md` | tarball `babel-plugin-react-compiler@1.0.0` `dist/index.js` (« Support ThrowStatement inside of try/catch », « Support value blocks… within a try/catch statement ») |
@@ -18,7 +18,9 @@ contre l'usage cite sa source ici ; la vérifier avant de rouvrir la règle.
 | Routes seules dans `app/` | `profils/expo.md` § Squelette | https://docs.expo.dev/router/basics/core-concepts/ · https://github.com/expo/expo/tree/main/templates/expo-template-default/src |
 | Sens unique, pas de barrel | `archi.md` § Règle d'import et verrou | https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md · https://tkdodo.eu/blog/please-stop-using-barrel-files |
 | Verrou sous ESLint 10 | `archi.md` § Règle d'import et verrou | https://github.com/import-js/eslint-plugin-import · https://eslint.org/docs/v9.x/use/core-concepts/glossary |
-| Refus en valeur de retour, `<Suspense>` | `profils/next.md` § Actions, § Rendu, erreurs et cache | https://nextjs.org/docs/app/getting-started/error-handling · https://nextjs.org/docs/app/guides/streaming |
+| Refus en valeur de retour | `profils/next.md` § Actions | https://nextjs.org/docs/app/getting-started/error-handling |
+| `'use cache'` par org, fonction non exportée | `profils/next.md` § Rendu, erreurs et cache | `node_modules/next/dist/docs/01-app/02-guides/authentication-with-cache-components.md` (next 16.4.6) § Step 4 |
+| `allowedOrigins` derrière un proxy | `references/next-socle.md` § Sécurité | `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/serverActions.md` (next 16.4.6) § allowedOrigins |
 | `captureException`, `onRequestError` | `references/next-socle.md` § Erreurs et Sentry | https://docs.sentry.io/platforms/javascript/guides/nextjs/capturing-errors · https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation |
 | `enabled` plutôt que `skipToken` | `profils/expo.md` § Données | `@tanstack/query-core@5.104.5` `build/modern/utils.js:302` · https://tanstack.com/query/latest/docs/framework/react/guides/disabling-queries |
 | `queryOptions` comme abstraction | `profils/expo.md` § Données | https://tkdodo.eu/blog/creating-query-abstractions · https://tanstack.com/query/latest/docs/framework/react/guides/query-options |

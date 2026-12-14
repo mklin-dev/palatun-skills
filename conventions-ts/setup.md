@@ -78,7 +78,8 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
 - **pour une app** : l'arbre, les noms (`socle.md` § Organisation), le verrou 3, `../` hors du dossier et, en `next`,
   Cloudflare hors d'un `lib/` (`profils/next.md` § Squelette) ; `../` permis en `api` (sa raison :
   `structure()`, `eslint.mjs`) ; en `api`, un `fetch` sans délai ; en `next`, le design par
-  `@shadcn/lint` (Tailwind 4) ; en `expo`, une couleur hors du thème, un ton ou une opacité en dur, une
+  `@shadcn/lint` (Tailwind 4, option `design` : `ferme` par défaut, `libre` pour un site), un
+  `<button>` hors de `components/ui/` et un `.data.ts` sans `server-only` (`profils/next.md`) ; en `expo`, une couleur hors du thème, un ton ou une opacité en dur, une
   date hors du module de dates (libéré par un bloc de l'eslint.config du projet), un `Controller` hors
   de `components/ui/`, un `eslint-disable` de `react/forbid-elements` dans une feature, une primitive
   restylée hors de `components/ui/` (`shadcn/no-restyle` seul, sa mise en page permise ; son `contract`,
@@ -105,8 +106,8 @@ Restent au projet, après `conventions()` :
   (`allowTypeImports` de `@typescript-eslint/no-restricted-imports`), `@<scope>/db` jamais ;
 - **`@tanstack/query/prefer-query-options` en `error`** s'il a TanStack Query : deux `queryFn` sur
   une même clé corrompent le cache sans erreur TS ;
-- **un bouton est une primitive** : `react/forbid-elements` interdit l'élément natif (`button`,
-  `Pressable` et les `Touchable*`) hors du dossier des primitives ; hors d'une feature, un cas légitime porte son
+- **un bouton est une primitive**, hors de `next` qui le pose : `react/forbid-elements` interdit
+  l'élément natif (`button`, `Pressable` et les `Touchable*`) hors du dossier des primitives ; hors d'une feature, un cas légitime porte son
   `eslint-disable-next-line` et sa raison ; dans une feature, la variante ou la primitive qui manque
   se crée dans `components/ui/` (`profils/expo.md` § UI, tests et secrets) ;
 - **son réglage du typed linting**, s'il en a un (`projectService: { allowDefaultProject }`

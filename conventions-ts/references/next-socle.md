@@ -1,21 +1,13 @@
 # App Next — le socle
 
-> Lu à la création d'une app Next et avant de toucher à son socle (config, proxy, en-têtes, cache,
-> images, hébergement, gabarits de code), sur renvoi de `profils/next.md`, qui porte les règles
-> de tous les jours. La base (connexion, migrations, schéma, auth, fichiers) : `references/base.md`.
+> Lu sur renvoi de `profils/next.md`, à la création d'une app Next et avant de toucher à son
+> socle ; ce que dit la doc de Next n'y est pas. La base : `references/base.md`.
 
 ## Config et fichiers de Next
 
 - `agentRules: false` dans `next.config` : sinon `next dev` lancé sous un agent insère son bloc
   dans l'`AGENTS.md` de l'app
   (https://nextjs.org/docs/app/api-reference/config/next-config-js/agentRules, vu sur next 16).
-- `proxy.ts` et `instrumentation.ts` vivent au niveau de `app/` : dans `src/` si le projet en a
-  un, à la racine sinon (https://nextjs.org/docs/app/api-reference/file-conventions/proxy) ;
-  laissés à la racine d'un projet à `src/`, ils ne seraient pas chargés (déduction). `proxy.ts`
-  remplace `middleware.ts`, déprécié : export `proxy`, runtime `nodejs` seul
-  (https://nextjs.org/docs/app/guides/upgrading/version-16, vu sur next 16).
-- Le matcher du proxy : à exclusion explicite (assets, images, statiques).
-- `global-error.tsx` porte son `<html>` et son `<body>`.
 - Avant d'ajouter un endpoint, l'inventaire ne se fie pas au nom des fichiers :
   `git grep --untracked -lE "['\"]use server['\"]" -- '*.ts' '*.tsx'` et
   `git ls-files -co --exclude-standard '*/route.ts'`. Sans ancre `^` : une action inline sur une
@@ -64,16 +56,12 @@ export async function updateInvoice(input: unknown) {
 }
 ```
 
-- Ce que plusieurs features lisent monte dans `lib/db/<entité>.ts`, à la même forme ; Better
-  Auth, dans `lib/auth/`, passe par son adapter.
 - `<form action={fn}>` se réinitialise à la fin de la transition, même sur une erreur de
   validation rendue (https://react.dev/reference/react-dom/components/form) : un formulaire
   pré-rempli passe par `onSubmit` (React Hook Form, `socle.md` § React).
 - Lecture au clic par une action, à réserver aux données sensibles : un état `loaded` distinct de
   `loading`, un `requestId` pour ignorer une réponse tardive, la garde `if (!loaded) return` dans
   la soumission.
-- Depuis un webhook qui doit expirer tout de suite : `revalidateTag(tag, { expire: 0 })`
-  (https://nextjs.org/docs/app/api-reference/functions/revalidateTag, vu sur next 16).
 
 ## Erreurs et Sentry
 
@@ -85,13 +73,6 @@ export async function updateInvoice(input: unknown) {
 
 ## Cache
 
-- `'use cache'` vient avec l'option `cacheComponents`, que `create-next-app` active (vu sur next
-  16.5) : la lire dans
-  la doc de la version installée avant d'en dépendre. vinext ne la gère qu'en partie :
-  `npx vinext check`, sinon couper l'option (vu sur vinext 1).
-- Avec `cacheComponents`, `dynamicParams` est interdit et `generateStaticParams` rend au moins un
-  paramètre (https://nextjs.org/docs/app/api-reference/functions/generate-static-params, vu sur
-  next 16).
 - Une page qui doit suivre l'état sans écriture (tableau de bord) : un petit composant client
   appelle `router.refresh()` au retour sur l'onglet (`visibilitychange`), et au besoin sur un
   intervalle d'au moins 60 s tant que l'onglet est visible ; un bouton « Rafraîchir » fait le
@@ -99,24 +80,13 @@ export async function updateInvoice(input: unknown) {
 
 ## Sécurité
 
-```text
-proxy.ts               redirection optimiste par cookie  → confort, jamais une sécurité
-action / handler       session + droits revérifiés       → la frontière
-accès aux données      dernier filet, filtre par actor   → même si le handler se trompe
-```
-
 - En-têtes à coût nul : `X-Content-Type-Options: nosniff`, `Referrer-Policy`, et les 4 directives
   CSP sans nonce (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`,
-  `form-action 'self'`). Un CSP à nonce force le rendu dynamique de toutes les pages et ne va pas
-  avec le prérendu partiel (PPR) ; la même page donne une alternative qui garde le statique,
-  encore expérimentale : un CSP à hash, par SRI
-  (https://nextjs.org/docs/app/guides/content-security-policy, vu sur next 16). Vitrine → CSP
-  statique ; app à données personnelles → nonce, en assumant le coût.
-- **Plusieurs instances** (VPS, répliques) : la clé de chiffrement des Server Actions a la même
-  valeur partout, et `deploymentId` couvre le client resté sur l'ancien build ; sinon « Failed to
-  find Server Action », en prod seulement. Derrière un reverse-proxy, déclarer
-  `experimental.serverActions.allowedOrigins` (https://nextjs.org/docs/app/guides/self-hosting,
-  vu sur next 16).
+  `form-action 'self'`) ; nonce ou hash : le guide content-security-policy de la doc. Vitrine →
+  CSP statique ; app à données personnelles → nonce, en assumant le rendu dynamique.
+- Derrière un reverse-proxy qui transmet le host public (`x-forwarded-host`), rien à déclarer ;
+  `experimental.serverActions.allowedOrigins` seulement s'il envoie son propre host, avec le
+  host public (https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions, vu sur next 16).
 
 ## UI et styles
 
@@ -125,15 +95,23 @@ accès aux données      dernier filet, filtre par actor   → même si le handl
   disparaissent (https://tailwindcss.com/docs/upgrade-guide, vu sur tailwindcss 4).
 - shadcn : la primitive se fige à l'init, pas de migration de primitive sur un projet vivant ;
   `lib/utils.ts` (`cn()`) reste où l'outil l'écrit.
+- shadcn n'a pas de commande de mise à jour : `add <composant> --diff`, puis `--overwrite`, git en
+  filet, pas d'outil maison (https://ui.shadcn.com/docs/cli, vu sur shadcn 4).
+- Un jeton maison du thème (`text-row`) se déclare aussi à `cn` (`createCn` de `cn/config`, dans
+  `lib/utils.ts`) : sinon `cn` le prend pour une couleur et le jette face à
+  `text-muted-foreground` (https://www.npmjs.com/package/cn § Custom themes, vu sur cn 0.5).
 
 ## Sur Workers (vinext)
 
-- Tout ce qui touche Cloudflare vit dans un `lib/` (`profils/next.md` § Squelette) ; à part,
-  `wrangler.jsonc`, `vite.config.ts`, `worker/index.ts` et `public/_headers`.
-- Images : le binding Cloudflare Images remplace Sharp (compteur de variantes par compte,
-  aucun cache, `formats` jamais lu, `public/_headers` obligatoire). En dev, vinext sert l'image d'origine : une image se juge sur le Worker déployé.
-  Une qualité hors de `images.qualities` est arrondie à la plus proche, comme sous Next ; seule
-  une URL `/_next/image` appelée en direct est refusée (vu sur vinext 1).
+- Cloudflare vit dans un `lib/` (`profils/next.md` § Squelette) ; `wrangler.jsonc`,
+  `vite.config.ts`, `worker/index.ts` et `public/_headers` restent hors de `src/`.
+- `cacheComponents` n'y est géré qu'en partie : `npx vinext check`, sinon couper l'option.
+- `error.tsx` : « Réessayer » appelle `reset`, pas `retry`.
+- `loading.tsx` jamais sur une page prérendue : sa coquille est rendue à chaque préchargement.
+- Images : le binding Cloudflare Images remplace Sharp (compteur de variantes par compte, aucun
+  cache, `formats` jamais lu, `public/_headers` obligatoire). En dev, vinext sert l'image
+  d'origine : une image se juge sur le Worker déployé ; une URL `/_next/image` appelée en direct
+  est refusée. (Tout ce §, vu sur vinext 1.)
 
 ## Tests
 

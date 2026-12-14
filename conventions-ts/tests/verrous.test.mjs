@@ -8,13 +8,14 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
 import importPlugin from 'eslint-plugin-import';
+import reactPlugin from 'eslint-plugin-react';
 import tseslint from 'typescript-eslint';
 import { comportement, conventions } from '../eslint.mjs';
 
 // Ce que le preset du projet apporte (eslint-config-next ou -expo) ; les blocs qui exigent le
 // parseur TypeScript ou React ne posent aucun verrou et restent hors du banc.
 const PRESET = {
-  plugins: { import: importPlugin },
+  plugins: { import: importPlugin, react: reactPlugin },
   languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
   settings: { 'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js'] } } },
 };
@@ -632,6 +633,117 @@ test('next : le design suit les tokens du CSS du projet (@shadcn/lint)', async (
   const [a, b] = resultats.sort((x, y) => x.filePath.localeCompare(y.filePath));
   rougit(a.messages, 'shadcn/no-raw-colors', 'profils/next.md § UI et tests');
   assert.deepEqual(b.messages, []);
+});
+
+test('next : design fermé (logiciel) ou libre (site), une faute par règle de @shadcn/lint', async () => {
+  const fautes = {
+    'shadcn/no-raw-colors': '<p className="text-red-500">a</p>',
+    'shadcn/require-static-classes': '<Button className={`text-${c}`}>a</Button>',
+    'shadcn/no-restyle': '<Button className="p-4">a</Button>',
+    'shadcn/no-unknown-classes': '<p className="maclasse">a</p>',
+    'shadcn/no-arbitrary-values': '<p className="w-[13px]">a</p>',
+    'shadcn/no-inline-styles': "<p style={{ color: 'red' }}>a</p>",
+  };
+  const regles = Object.keys(fautes);
+  const nom = (r) => `src/features/a/${r.slice('shadcn/'.length)}.tsx`;
+  const dir = projet({
+    'components.json': JSON.stringify({
+      tailwind: { css: 'src/app/globals.css' },
+      aliases: { components: '@/components', ui: '@/components/ui' },
+    }),
+    'src/app/globals.css':
+      '@import "tailwindcss";\n@theme inline {\n  --color-*: initial;\n  --color-primary: #000;\n}\n',
+    'src/components/ui/button.tsx':
+      'export const Button = (p: { className?: string; children?: unknown }) => <button className={p.className}>{p.children as string}</button>;\n',
+    ...Object.fromEntries(
+      regles.map((r) => [
+        nom(r),
+        `import { Button } from '../../components/ui/button';\nconst c = 'primary';\nexport const A = () => ${fautes[r]};\nexport const u = [Button, c];\n`,
+      ]),
+    ),
+  });
+  mkdirSync(path.join(dir, 'node_modules'));
+  symlinkSync(path.join(import.meta.dirname, '../node_modules/tailwindcss'), path.join(dir, 'node_modules/tailwindcss'));
+  const tirees = async (design) => {
+    const options = design ? { dir, type: 'next', design } : { dir, type: 'next' };
+    const eslint = new ESLint({
+      cwd: dir,
+      overrideConfigFile: true,
+      overrideConfig: [PRESET, ...conventions(options).filter((b) => /^conventions-ts\/(design|shadcn)/.test(b.name))],
+    });
+    const vues = [];
+    for (const r of regles) {
+      const [res] = await eslint.lintFiles([path.join(dir, nom(r))]);
+      if (res.messages.some((m) => m.ruleId === r)) vues.push(r);
+    }
+    return vues;
+  };
+  assert.deepEqual(await tirees(), regles, 'fermé par défaut : les six');
+  assert.deepEqual(await tirees('ferme'), regles);
+  assert.deepEqual(await tirees('libre'), [
+    'shadcn/no-raw-colors',
+    'shadcn/require-static-classes',
+    'shadcn/no-restyle',
+  ]);
+});
+
+test('next : un <button> brut hors de components/ui/, refusé dans les deux designs', async () => {
+  const bouton = 'export const A = () => <button type="button">a</button>;\n';
+  const dir = projet({
+    'src/features/a/a-card.tsx': bouton,
+    'src/app/page.tsx': bouton,
+    'src/components/menu.tsx': bouton,
+    'src/components/ui/button.tsx': bouton,
+    'src/features/a/a-card.test.tsx': bouton,
+  });
+  const BOUTON = 'react/forbid-elements';
+  for (const design of ['ferme', 'libre']) {
+    for (const f of ['src/features/a/a-card.tsx', 'src/app/page.tsx', 'src/components/menu.tsx']) {
+      rougit(await lint(dir, f, { type: 'next', design }), BOUTON, 'components/ui/.*profils/next\\.md § UI et tests');
+    }
+    for (const f of ['src/components/ui/button.tsx', 'src/features/a/a-card.test.tsx']) {
+      assert.deepEqual(sur(await lint(dir, f, { type: 'next', design }), BOUTON), [], `${design} ${f}`);
+    }
+  }
+  // Un projet à la racine : ni ses e-mails ni ses scripts, hors de l'app.
+  const racine = projet({ 'app/': '', 'emails/a.tsx': bouton, 'emails/a.data.ts': 'export const a = 1;\n' });
+  for (const f of ['emails/a.tsx', 'emails/a.data.ts']) {
+    const vus = await lint(racine, f, { type: 'next', src: '.' });
+    assert.deepEqual([...sur(vus, BOUTON), ...sur(vus, 'conventions-ts/server-only')], [], f);
+  }
+  // Ailleurs qu'en next, le bouton reste au projet.
+  assert.deepEqual(sur(await lint(dir, 'src/features/a/a-card.tsx', { type: 'expo' }), BOUTON), []);
+});
+
+test('next : un .data.ts commence par import server-only', async () => {
+  const dir = projet({
+    'src/features/a/a.data.ts': "import { db } from '@/lib/db';\nexport const a = db;\n",
+    'src/features/a/b.data.ts': "import { db } from '@/lib/db';\nimport 'server-only';\nexport const b = db;\n",
+    'src/features/a/c.data.ts': "// La lecture des c.\nimport 'server-only';\nimport { db } from '@/lib/db';\nexport const c = db;\n",
+    'src/features/a/d.data.test.ts': "import { a } from './a.data';\nexport const d = a;\n",
+    'src/features/a/e.data.ts': '',
+    'src/features/a/__tests__/f.data.ts': "import { db } from '@/lib/db';\nexport const f = db;\n",
+  });
+  const SERVEUR = 'conventions-ts/server-only';
+  for (const f of ['src/features/a/a.data.ts', 'src/features/a/b.data.ts']) {
+    rougit(await lint(dir, f, { type: 'next' }), SERVEUR, "import 'server-only'.*profils/next\\.md § Données");
+  }
+  for (const f of [
+    'src/features/a/c.data.ts',
+    'src/features/a/d.data.test.ts',
+    'src/features/a/e.data.ts',
+    'src/features/a/__tests__/f.data.ts',
+  ]) {
+    assert.deepEqual(sur(await lint(dir, f, { type: 'next' }), SERVEUR), [], f);
+  }
+  // Une API n'est pas du Next : son .data.ts ne porte pas server-only.
+  assert.deepEqual(sur(await lint(dir, 'src/features/a/a.data.ts', { type: 'api' }), SERVEUR), []);
+});
+
+test('design : en next seulement, ferme ou libre, refusé au chargement sinon', () => {
+  const dir = projet({ 'src/': '' });
+  assert.throws(() => conventions({ dir, type: 'expo', design: 'libre' }), /design ne vaut qu'en next/);
+  assert.throws(() => conventions({ dir, type: 'next', design: 'autre' }), /design autre inconnu \(ferme ou libre\)/);
 });
 
 
