@@ -7,18 +7,12 @@
 
 ## Le client de l'API
 
-- `lib/trpc.ts` : `createTRPCOptionsProxy<AppRouter>`, `httpBatchLink`, superjson : l'intégration que tRPC
-  recommande (`@trpc/tanstack-react-query`), le proxy rend les `queryOptions`, les clés et les
-  types.
+- `lib/trpc.ts` : `createTRPCOptionsProxy<AppRouter>`, `httpBatchLink`, superjson.
   - Natif : `async headers()` qui **attend** `authClient.getCookie()` (asynchrone), avec
     `credentials: 'omit'` (doc Better Auth).
   - Web (la même app) : `headers` sans `getCookie()`, qui y rejette (expo-secure-store n'existe
     pas sur web) ; le navigateur porte le cookie : `credentials: 'include'` par le `fetch` du
     lien (vu sur @better-auth/expo 1.7).
-  - `maxURLLength` explicite (2083, l'exemple de la doc) et `maxItems` ≤ le `maxBatchSize` du
-    serveur : infinis par défaut, un gros lot rendrait un 400 (vu sur @trpc/client 11).
-  - Pas `httpBatchStreamLink` : aucune procédure ne stream, et React Native lui demande des
-    polyfills.
   - Natif : l'en-tête `x-app-version` (`nativeApplicationVersion` d'`expo-application`) part
     avec chaque appel : sans lui, la version minimale ne se déclenche jamais
     (`references/api-socle.md` § Le socle tRPC).
@@ -57,9 +51,8 @@ Ce que le classifieur lit d'une `TRPCClientError` (vu sur @trpc/client 11) :
 
 Toast d'un bug : une mutation toujours, générique ; une query, voir `socle.md` § React.
 
-- `networkMode: 'offlineFirst'` sur les queries (le repli hors ligne vit dans la `queryFn`),
-  `'online'` sur les mutations (pause et rejeu à la reconnexion) ; `retry` en fonction, qui coupe
-  sur une erreur déterministe.
+- `networkMode: 'offlineFirst'` sur les queries (le repli hors ligne vit dans la `queryFn`) ;
+  `retry` en fonction, qui coupe sur une erreur déterministe.
 - `onlineManager` sur NetInfo **en natif seulement** (sur le web, il écraserait les événements du
   navigateur), lu sur `isInternetReachable`, pas la seule présence d'un lien : un réseau accroché
   sans données faisait échouer les écritures au lieu de les mettre en pause (vécu en e45c634f) ;
@@ -69,10 +62,6 @@ Toast d'un bug : une mutation toujours, générique ; une query, voir `socle.md`
 - Une mutation en pause (hors ligne) : son bouton le dit, sans tourner sans fin (vécu en
   d609cad7) ; ce qui suit un `await mutateAsync` (navigation, remise à zéro) vérifie que l'écran
   est encore là : elle aboutit parfois après le départ de l'utilisateur (vécu en 8ca9839a).
-- Persistance, seulement si l'app doit s'ouvrir hors ligne sur ses dernières données :
-  `PersistQueryClientProvider`, `gcTime` ≥ `maxAge`, un `buster` par version
-  (https://tanstack.com/query/latest/docs/framework/react/plugins/persistQueryClient) ; pas de
-  persister par query. Il se purge avec le cache (§ Auth et session).
 - Une mutation en pause meurt avec l'app : persistée (`setMutationDefaults` et le persister,
   rejouée au lancement) ou sa perte écrite comme assumée (vécu en 27b96810).
 
@@ -102,7 +91,8 @@ Toast d'un bug : une mutation toujours, générique ; une query, voir `socle.md`
 
 ## Auth et session
 
-- La session se lit par `authClient.useSession()`, ni Context maison ni store
+- La session est celle de Better Auth (`authClient.useSession()`), jamais recopiée dans un store ;
+  un Context qui en dérive l'org et le rôle est permis
   (https://better-auth.com/docs/integrations/expo).
 - **À la déconnexion** : `authClient.signOut()` d'abord (sinon un écran monté relance sa query),
   puis `queryClient.clear()`, la purge du persister et celle des clés de storage du namespace de
@@ -116,8 +106,7 @@ Toast d'un bug : une mutation toujours, générique ; une query, voir `socle.md`
   `userId` et l'`orgId` de son geste, et ne part que sous la même session et la même org ; sinon
   elle attend, et l'utilisateur décide de la vider. Elle part avec l'en-tête du moment : sans ce
   lien, les écritures d'un compte ou d'une org s'écrivent chez l'autre.
-- Storage de session : SecureStore, par le plugin Expo de Better Auth ; pas de chiffrement maison
-  par-dessus.
+- Pas de chiffrement maison par-dessus le storage de session du plugin Expo de Better Auth.
 
 ## Formulaires
 
@@ -150,14 +139,11 @@ La suite de la ligne de `profils/expo.md` § UI, tests et secrets.
 
 ## Build, EAS et Sentry
 
-- `runtimeVersion` en policy `appVersion` si l'app a expo-updates (OTA) : c'est la configuration
-  recommandée, `fingerprint` est expérimental (https://docs.expo.dev/eas-update/deployment/,
-  vérifié le 2026-11-26) ; le numéro de build vit chez EAS. Env validé
-  par Zod en CI.
+- Le numéro de build vit chez EAS.
 - Sentry, plateforme seulement : init native, wrapper metro d'Expo (sans lui, pas de Debug ID),
   plugin dans la config, intégration Expo Router ; le reste → `references/sentry.md`.
-- E2E, optionnel : 3 ou 4 parcours critiques, par Maestro
-  (https://docs.expo.dev/eas/workflows/examples/e2e-tests/).
+- E2E, optionnel : 3 ou 4 parcours critiques, par Playwright sur le web, Maestro pour un parcours
+  natif (https://docs.expo.dev/eas/workflows/examples/e2e-tests/).
 
 ## Non-défauts assumés
 

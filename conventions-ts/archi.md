@@ -111,8 +111,8 @@ en `next` :
 
 - **Types inférés, sans génération** : du schéma Drizzle côté serveur, du routeur tRPC côté
   app ; Zod pour les entrées seules.
-- **Liste** : `orderBy()` sur une clé stable + `limit()` explicite, sinon ordre instable et
-  troncature silencieuse.
+- **Liste** : `orderBy()` sur une clé stable et unique (`createdAt` puis `id`) ; sans fin, + `limit()`
+  explicite, sinon ordre instable et troncature silencieuse.
 - **Une panne n'est pas un vide** : la lecture lève ; le web l'affiche par `error.tsx` (un bloc
   d'appoint qui se dégrade sans casser la page : sa boundary `catchError`), le mobile par TanStack
   (il relance, garde la donnée en cache et la classe).

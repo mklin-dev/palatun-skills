@@ -36,6 +36,10 @@
 - Idempotence : la contrainte unique en base garantit le non-doublon ;
   `insert().onConflictDoNothing({ target }).returning()` puis relire si vide. Dans une
   transaction, seulement l'objet de transaction.
+- **La table des refus** : le `.data.ts` traduit le refus de la base, lu sur `err.cause`, jamais
+  au texte (vu sur drizzle-orm 0.45 et 1) : `P0001` → `UNPROCESSABLE_CONTENT` avec le message,
+  `23505` → `CONFLICT`, `23503` par contrainte (`NOT_FOUND`, `CONFLICT`), `23514`, `22003`,
+  `22008`, `22021`, `22P05` → `BAD_REQUEST`, le reste relevé (`22P02` : notre SQL).
 - Pas de RLS : seul le serveur touche la base, les droits vivent dans l'API. Data API
   inutilisée → la couper.
 - Lectures : le builder de Drizzle (`select`, `db.query`), qui rend la forme du schéma en
