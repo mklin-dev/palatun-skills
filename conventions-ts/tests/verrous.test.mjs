@@ -1051,6 +1051,34 @@ test('comportement : console et @sentry/* seulement dans lib/observability/', as
   );
 });
 
+test('comportement : la connexion sans mot de passe, dans tout paquet du serveur', async () => {
+  const fichiers = {
+    'src/auth.ts': [
+      'export const a = { emailAndPassword: { enabled: true } };',
+      "export const b = { 'emailAndPassword': { enabled: false } };",
+      // Lire l'option, ou un autre plugin : rien à refuser.
+      'export const c = (o: { emailAndPassword?: unknown }) => o.emailAndPassword;',
+      'export const d = { emailOTP: { expiresIn: 600 } };',
+    ].join('\n'),
+  };
+  const vus = (await lintServeur(fichiers, 'src/auth.ts')).filter(
+    (m) => m.ruleId === 'conventions-ts/mot-de-passe',
+  );
+  assert.deepEqual(vus.map((m) => m.line), [1, 2]);
+  assert.match(vus[0].message, /jamais de mot de passe/);
+});
+
+test('next : la connexion sans mot de passe, permise en expo', async () => {
+  const dir = projet({
+    'src/lib/auth/auth.ts':
+      'export const a = { emailAndPassword: { enabled: true } };\nexport const d = { emailOTP: {} };\n',
+  });
+  const vus = async (type) =>
+    sur(await lint(dir, 'src/lib/auth/auth.ts', { type }), 'conventions-ts/mot-de-passe');
+  assert.deepEqual((await vus('next')).map((m) => m.line), [1]);
+  assert.deepEqual(await vus('expo'), []);
+});
+
 /** Les blocs `noms` de conventions() en `lib`, pour un banc de comportement(). */
 const blocsLib = (noms) => (dir) =>
   conventions({ dir, type: 'lib' }).filter((b) => noms.includes(b.name));

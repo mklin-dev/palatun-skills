@@ -23,8 +23,8 @@ Chaque règle tient en une ligne d'un tableau `| Règle | Pourquoi | Verrou |`, 
 son profil : `socle.md` pour tout projet TS, un fichier par `type` (`api`, `expo`, `next`).
 
 - **Verrou** : `lint <règle>` (une règle que `eslint.mjs` pose pour ce profil ; posée par deux
-  blocs, la ligne nomme aussi le sien), `tsc`, `test <fichier>`, ou `relecture` (le
-  jugement, ce qu'aucun outil ne voit). Une ligne `lint` dit ce que sa règle tient, rien de plus.
+  blocs, la ligne nomme aussi le sien), `tsc`, `test <fichier ou bin du paquet>`, ou
+  `relecture` (le jugement, ce qu'aucun outil ne voit). Une ligne `lint` dit ce que sa règle tient, rien de plus.
 - **Une règle mécanique prend la règle de lint standard qui existe** ; sans elle, elle reste en
   `relecture` sur un bug vécu, sinon elle part. Sans verrou, elle ne s'écrit pas : elle attend le
   sien. Une décision d'outil ou un piège de version entre sur sa doc amont.
@@ -41,8 +41,9 @@ son profil : `socle.md` pour tout projet TS, un fichier par `type` (`api`, `expo
 `tests/registre.test.mjs` tient le registre et le lint ensemble : chaque `lint` cite une règle
 active du preset pour son profil (le socle : une règle des trois), chaque bloc qui pose une règle
 est cité par une ligne, chaque fichier sous son plafond (`socle.md` 8 Kio, un profil 10 Kio).
-Chaque verrou écrit par le paquet voit rougir sa faute : `tests/verrous.test.mjs` ; le preset de
-typescript-eslint a les siens.
+Chaque verrou écrit par le paquet voit rougir sa faute : `tests/verrous.test.mjs`, et
+`tests/contrat.test.mjs` pour `conventions-ts-contrat` ; le preset de typescript-eslint a les
+siens.
 
 ## Le chargement
 
@@ -68,6 +69,7 @@ typescript-eslint a les siens.
 - `references/` : les recettes ci-dessus, Sentry, pnpm, la base, cas rares de React.
 - `eslint.mjs` : le lint commun (`setup.md` § ESLint).
 - `plop/` : le générateur d'une API maison (`references/api-socle.md` § Le générateur).
+- `contrat/` : le contrat des inputs d'une API (`setup.md` § Le contrat d'une API).
 - `sources.md` : d'où vient chaque règle des fichiers d'un type ; dans le dépôt du skill, pas
   dans le paquet installé.
 

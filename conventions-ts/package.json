@@ -1,6 +1,6 @@
 {
   "name": "@palatun/conventions-ts",
-  "version": "1.0.89",
+  "version": "1.0.90",
   "description": "Conventions TypeScript partagées : le skill pour les agents, le lint commun.",
   "repository": {
     "type": "git",
@@ -11,6 +11,7 @@
     "*.md",
     "!sources.md",
     "*.mjs",
+    "contrat/",
     "plop/",
     "profils/",
     "references/",
@@ -21,6 +22,7 @@
     "./plop": "./plop/api.mjs"
   },
   "bin": {
+    "conventions-ts-contrat": "contrat/cli.mjs",
     "conventions-ts-new-check": "plop/check.mjs"
   },
   "scripts": {
@@ -48,6 +50,7 @@
     "prettier": "3.10.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
   }
 }

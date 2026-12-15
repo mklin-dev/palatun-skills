@@ -14,7 +14,7 @@ pas sur Workers.
 
 | Rôle | Outil | Pourquoi |
 | --- | --- | --- |
-| Serveur HTTP | Hono sur Node (`@hono/node-server`) | porte l'auth et tRPC ; le même code tourne sur Workers |
+| Serveur HTTP | Hono sur Node (`@hono/node-server`) | porte l'auth et tRPC par la `Request` standard (`auth.handler(c.req.raw)`, `@hono/trpc-server`), sans adaptateur |
 | Contrat | tRPC v11 | le contrat typé le plus utilisé ; types de bout en bout, sans génération |
 | Jobs, si l'app en a | pg-boss | file et cron dans la base de l'API, sans Redis (§ Jobs) |
 
@@ -78,24 +78,31 @@ export const postsRouter = { list: postsList, create: postsCreate } satisfies TR
   refus vient du middleware de la base (https://trpc.io/docs/server/authorization). Une panne de
   cette lecture lève, donc 500 : un 401 déconnecterait l'app pour une base qui tousse.
 - **`errorFormatter`** : en prod, le message d'une `INTERNAL_SERVER_ERROR` est remplacé par un
-  générique (tRPC ne masque rien de lui-même) ; un `BAD_REQUEST` de Zod porte `data.zodError`
-  (`z.flattenError`) (vu sur @trpc/server 11 : https://trpc.io/docs/server/error-handling).
+  générique (tRPC ne masque rien de lui-même, vu sur @trpc/server 11 :
+  https://trpc.io/docs/server/error-handling).
 - **La version minimale de l'app** : l'app native envoie sa version à chaque requête (en-tête
-  `x-app-version`, `nativeApplicationVersion` d'`expo-application`) ; `requireAppVersion` la
-  compare à `MIN_APP_VERSION` (env) et lève `PRECONDITION_FAILED` en dessous ; l'app affiche un
-  écran de mise à jour qui ne se ferme pas. Sans en-tête (le web, toujours à jour) ou sans
-  `MIN_APP_VERSION` : rien.
+  `x-app-version`, `nativeApplicationVersion` d'`expo-application`) dès le premier binaire soumis
+  aux stores ; `requireAppVersion` la compare à `MIN_APP_VERSION` (env) et lève
+  `PRECONDITION_FAILED` en dessous ; l'app affiche un écran de mise à jour qui ne se ferme pas.
+  Sans en-tête (le web, toujours à jour) ou sans `MIN_APP_VERSION` : rien, donc un binaire sans
+  en-tête ne se bloque jamais. `MIN_APP_VERSION` ne passe jamais au-dessus de la version
+  disponible à tous sur les deux stores (review faite, déploiement progressif à 100 %) : hors du
+  déploiement, la mise à jour n'existe pas pour l'utilisateur bloqué.
 - Le transformer (superjson) se choisit au départ et ne change plus : une app installée sans lui
-  casse.
+  casse. Une majeure de tRPC ou du transformer est une rupture du fil, livrée avec la version
+  minimale relevée, sauf preuve qu'un client de l'ancienne majeure passe.
 - **Une limite de débit par procédure** est un middleware tRPC sur sa base, jamais un middleware
   Hono posé sur un chemin : un lot (`/api/trpc/a,b?batch=1`) y échappe ; sa clé : l'utilisateur,
-  sinon l'IP de confiance. `maxBatchSize` borne la taille d'un lot. Jamais sur une procédure que
-  l'app rejoue hors ligne : son 429 lui ferait jeter le geste ; la limite de concurrence la borne.
+  sinon l'IP de confiance. `maxBatchSize` borne la taille d'un lot, et le `maxItems` du lien de
+  l'app vaut le même nombre, une constante partagée, jamais baissée : au-delà, tout le lot rend
+  400, et une app installée garde son `maxItems`. Jamais sur une procédure que l'app rejoue hors
+  ligne : son 429 lui ferait jeter le geste ; la limite de concurrence la borne.
 - **Une limite de concurrence par compte**, middleware de la base protégée, avant celui qui ouvre la
-  transaction (le contexte a déjà lu la session) : au plus 4 procédures en cours par compte ; les
-  suivantes attendent dans une file bornée en taille (40) et en durée, sous le `timeout()` de la
-  requête (10 s sous 30 s) : `timeout()` rend 504 sans arrêter le handler, qui s'exécuterait après
-  la réponse. Au-delà de l'une ou l'autre borne, `SERVICE_UNAVAILABLE` et `Retry-After`. Une attente
+  transaction (le contexte a déjà lu la session) : au plus N procédures en cours par compte, N bien
+  sous le `max` du pool (4 pour 10) ; les suivantes attendent dans une file bornée en taille,
+  au-dessus de la plus grosse rafale qu'un écran envoie (un appel par ligne d'une liste en fait
+  autant que de lignes), et en durée, sous le `timeout()` de la requête : `timeout()` rend 504
+  sans arrêter le handler, qui s'exécuterait après la réponse. Au-delà de l'une ou l'autre borne, `SERVICE_UNAVAILABLE` et `Retry-After`. Une attente
   dont la requête est abandonnée (son `signal`) sort de la file ; le `finally` ne rend que les
   places en cours. Elle lève une erreur à elle (une classe, en `cause` de la `TRPCError`), que
   l'`onError` et le journal reconnaissent, jamais par le code : un 503 levé par une feature reste
@@ -136,8 +143,9 @@ Si l'app en a ; sinon le propriétaire d'un objet est `actor.userId`.
 Pour une API et pour une app Next ; une ligne propre à l'une nomme Hono, Next ou Expo.
 
 - **La connexion : un code par mail (`emailOTP`), jamais de mot de passe** : ni
-  `emailAndPassword`, ni `/sign-in/email` dans la liste blanche ; le compte de review des stores
-  passe aussi par un code (ci-dessous).
+  `emailAndPassword` (refusé par le lint `conventions-ts/mot-de-passe`, en `api` et en `next`),
+  ni `/sign-in/email` dans la liste blanche ; le compte de review des stores passe aussi par un
+  code (ci-dessous).
 - `advanced.database.generateId: 'uuid'` avant le premier `generate` : Better Auth écrit des ID en
   texte par défaut, et une FK vers une PK `uuid` casserait.
 - Schéma : `pnpm dlx auth@<version de better-auth> generate` (le CLI suit sa ligne ;
@@ -146,15 +154,18 @@ Pour une API et pour une app Next ; une ligne propre à l'une nomme Hono, Next o
   (`export const {POST} = toNextJsHandler(auth)` pour l'OTP ; la fonction en rend cinq). La connexion passe par cette route, jamais par
   une Server Action : la limite de débit ne vit que dans le routeur HTTP de Better Auth, et
   `auth.api` lui échappe (vu sur better-auth 1.7).
-- Hono : monté sur `/api/auth/*`, avant tRPC ; CORS enregistré avant les routes, sur
-  `/api/auth/*` et `/api/trpc/*` (l'app web y envoie son cookie), origine explicite,
-  `credentials: true`, la même origine dans `trustedOrigins`, et `exposeHeaders: ['Retry-After',
-  'X-Retry-After']` : sans lui, l'app web lit `null` à la place du délai (vu sur hono 4.13).
-- Hono, CSRF : `csrf({ origin })` sur `/api/trpc/*`, avec l'origine du CORS. Il refuse un
-  formulaire envoyé d'un autre site, que le CORS laisse partir ; Better Auth vérifie déjà
-  l'origine de ses propres routes (vu sur hono 4.13 et better-auth 1.7).
-- Hono : l'app web et l'API sous le même domaine parent (`app.` et `api.`) : Safari (ITP)
-  bloque le cookie d'un autre domaine.
+- Hono : monté sur `/api/auth/*`, avant tRPC.
+- Hono, dès que l'app tourne en web, dev et e2e compris (`expo start --web` est une autre
+  origine) ; une app native seule n'envoie ni `Origin` ni cookie de navigateur :
+  - CORS enregistré avant les routes, sur `/api/auth/*` et `/api/trpc/*` (l'app web y envoie son
+    cookie), origine explicite, `credentials: true`, la même origine dans `trustedOrigins`, et
+    `exposeHeaders: ['Retry-After', 'X-Retry-After']` : sans lui, l'app web lit `null` à la place
+    du délai (vu sur hono 4.13) ;
+  - `csrf({ origin })` sur `/api/trpc/*`, avec l'origine du CORS. Il refuse un formulaire envoyé
+    d'un autre site, que le CORS laisse partir ; Better Auth vérifie déjà l'origine de ses
+    propres routes (vu sur hono 4.13 et better-auth 1.7).
+- Hono, une app web déployée : la même origine que l'API (proxy inverse), sinon le même domaine
+  parent (`app.` et `api.`) : Safari (ITP) bloque le cookie d'un autre site.
 - Expo : plugin `expo()` côté serveur ; `trustedOrigins` porte `<scheme>://` ; `exp://`, le
   plugin l'ajoute en dev, jamais à la main (vu sur @better-auth/expo 1.7).
 - L'app crée son client : `createAuthClient` de `better-auth/react`, avec, sur Expo,
@@ -163,17 +174,25 @@ Pour une API et pour une app Next ; une ligne propre à l'une nomme Hono, Next o
   importé en type.
 - OTP par mail : plugin `emailOTP`, l'envoi par `sendVerificationOTP`. Il crée le compte
   inconnu : l'inscription est ouverte, sauf `disableSignUp: true`. Seul le code de connexion
-  (`type === 'sign-in'`) s'envoie : un autre type est refusé dans `hooks.before`, avant que la
-  route n'écrive son code.
-- Durées écrites dans la config : l'OTP `expiresIn: 600` au plus (10 min, ASVS), stocké chiffré
-  (`storeOTP: 'encrypted'` ; en clair par défaut) : haché (SHA-256 sans sel), un code à 6
-  chiffres se retrouve en un million d'essais par qui lit la base
-  (https://better-auth.com/docs/plugins/email-otp, vérifié le 2026-11-28). La session :
-  `expiresIn` (sa durée totale) et `disableSessionRefresh: true` : Better Auth ne la prolonge
+  (`type === 'sign-in'`) s'envoie, filtré deux fois : dans `sendVerificationOTP`, que d'autres
+  routes appellent par `auth.api`, et dans `hooks.before`, avant que la route n'écrive son code.
+  Sans ce second filtre, la route rend 200 sans mail, l'envoi compte pour servi, et un tiers
+  bloque l'adresse sans qu'elle reçoive rien (vu sur better-auth 1.7).
+- Durées écrites dans la config : l'OTP `expiresIn: 600` au plus (10 min, ASVS), et
+  `resendStrategy` : `rotate` (le défaut) tient les 10 min, `reuse` prolonge le code à chaque
+  renvoi (vu sur better-auth 1.7). Il est stocké chiffré (`storeOTP: 'encrypted'` ; en clair
+  par défaut) : haché (SHA-256 sans sel), un code à 6 chiffres se retrouve en un million
+  d'essais par qui lit la base (https://better-auth.com/docs/plugins/email-otp, vérifié le
+  2026-11-28). La session : `expiresIn` de 30 jours (sa durée totale ; NIST SP 800-63B-4
+  § 2.1.3 ; 7 par défaut) et `disableSessionRefresh: true` : Better Auth ne la prolonge
   plus, ni `updateAge` ni la lecture (`/get-session`), et elle meurt à `createdAt + expiresIn` ;
   pas de plafond écrit à côté, ni dans `requireSession` ni dans un hook (vu sur better-auth
-  1.7.26, `api/routes/session.mjs`).
+  1.7.26, `api/routes/session.mjs`). Better Auth ne purge pas les sessions expirées : un job les
+  purge (§ Jobs), sinon une session jamais relue garde en base son IP et son user agent.
   Pas de `session.cookieCache` : une session révoquée resterait valide jusqu'à son `maxAge`.
+- Le secret : `min(32)` dans le schéma d'`env.ts` (Better Auth ne fait qu'avertir en dessous) ;
+  le cookie de session ne se vérifie qu'avec le secret courant, donc une rotation déconnecte tout
+  le monde (vu sur better-auth 1.7).
 - **Les routes de Better Auth en liste blanche**, les chemins que l'app appelle ou qu'ouvre un
   lien d'un mail (`/delete-user/callback`) : la fabrique d'auth (`createAuth()`) enveloppe
   `auth.handler`, qu'Hono et `toNextJsHandler` appellent ; un chemin exact hors de la liste,
@@ -192,8 +211,10 @@ Pour une API et pour une app Next ; une ligne propre à l'une nomme Hono, Next o
   (`cf-connecting-ip` derrière Cloudflare), et le port de l'API n'écoute que le proxy (vu sur
   better-auth 1.7). Il ne compte rien par adresse : un plafond d'envois par adresse et par heure,
   compté en base, avant l'envoi.
-- Le plafond d'envois et le compteur d'échecs (ci-dessous) valent hors prod aussi, à la
-  différence de la limite intégrée, que Better Auth n'allume qu'en prod. Le plafond et le refus
+- Le plafond d'envois et le compteur d'échecs (ci-dessous) suivent le même interrupteur que la
+  limite intégrée, `NODE_ENV=production`, celui de toute instance déployée : hors prod, ils
+  casseraient un e2e qui se reconnecte sans rien protéger ; la fabrique d'auth prend
+  l'interrupteur en option, que leur test sur base pose. Le plafond et le refus
   au-delà du seuil vivent dans `hooks.before` ; l'incrément et la remise à zéro dans
   `hooks.after`, sur `ctx.context.returned` (une `APIError`) et `ctx.context.newSession`.
 - **Un compteur d'échecs OTP par adresse**, qu'un code neuf ne remet pas à zéro (NIST SP
@@ -228,16 +249,19 @@ Pour une API et pour une app Next ; une ligne propre à l'une nomme Hono, Next o
 
 - Routes : `/api/auth/*`, `/api/trpc/*` (`@hono/trpc-server`), `/health`, les webhooks ; tout le
   reste est une procédure. `/health` dit que le process répond, sans lire la base : c'est la
-  sonde du conteneur (`healthcheck`), qu'une panne de la base ne doit pas faire tomber ; la base
-  se sonde à part (`/health/db`, `select 1`), par le monitoring. Aucune autre route ne sert de
+  sonde du conteneur (`healthcheck`), que le déploiement attend et que l'alerte lit ; sondée sur
+  la base, une base lente bloquerait un déploiement et accuserait l'API. La base se sonde à part (`/health/db`, `select 1`), par le monitoring. Aucune autre route ne sert de
   sonde. Middlewares : `cors`, `bodyLimit`, `requestId({ headerName: '' })` (sans lui, il reprend
   le `X-Request-Id` du client, vu sur hono 4.13), `secureHeaders` avec
   une CSP fermée (`default-src 'none'; frame-ancestors 'none'` : il n'en pose aucune), et
   `Cache-Control: no-store` sur `/api/*` : une réponse authentifiée ne se garde nulle part (OWASP
   API8:2023).
-- **Tout est borné dans le temps.** La requête : `timeout()` de `hono/timeout` sur `/api/*`
-  (https://hono.dev/docs/middleware/builtin/timeout), au-dessus du délai SQL : Node ne borne
-  pas un handler (`server.timeout` vaut 0 : https://nodejs.org/api/http.html). Le pool de l'API porte `statement_timeout`
+- **Tout est borné dans le temps.** La requête : `timeout(ms, () => new HTTPException(504))` de
+  `hono/timeout` sur `/api/*` (https://hono.dev/docs/middleware/builtin/timeout), au-dessus du
+  délai SQL : Node ne borne pas un handler (`server.timeout` vaut 0 :
+  https://nodejs.org/api/http.html). Une exception neuve à chaque fois : celle par défaut est un
+  seul objet pour tout le process, que Sentry écarte une fois capturé, et un seul 504 lui
+  arriverait (vu sur hono 4.13 et @sentry/core 11). Le pool de l'API porte `statement_timeout`
   (10 s), `idle_in_transaction_session_timeout` (10 s) et `connectionTimeoutMillis` (5 s), que
   `pg` ne pose pas ; pas celui de pg-boss, dont les jobs durent plus. Un appel sortant :
   `profils/api.md` § Accès aux données.
@@ -249,19 +273,23 @@ Pour une API et pour une app Next ; une ligne propre à l'une nomme Hono, Next o
   l'identifiant de `requestId()`, l'utilisateur et l'org en ID seulement ; jamais une valeur
   SQL, un en-tête, un corps ni une adresse. Une
   `DrizzleQueryError` recopie les valeurs de la requête dans son message (`params: …`, vu sur
-  drizzle-orm 0.45 ; en 1.0, seulement avec `paramsInErrors`) : le même nettoyage sert le journal
-  et le `beforeSend` de Sentry.
+  drizzle-orm 0.45 ; en 1.0, seulement avec `paramsInErrors`), et sa `cause`, l'erreur de `pg`,
+  dans `detail` et `where` (`Key (email)=(…) already exists`), et dans son `message` pour un
+  `22P02` : le journal n'en garde que le `code`, le même nettoyage sert le journal et le
+  `beforeSend` de Sentry.
 - Un webhook vérifie sa signature sur le corps brut (`await c.req.text()`), avant tout parse.
 - **Pas de build** : Node exécute le TypeScript tel quel (`node --import ./src/instrument.ts
   src/index.ts`, stable depuis Node 24.12 : https://nodejs.org/api/typescript.html), ni bundle ni
   `tsx`. Aucun `.ts` sous `node_modules` : l'image copie les paquets du workspace hors de lui.
   Elle tourne sans root.
-- Arrêt propre, sur `SIGTERM` et `SIGINT` : `server.close()`, puis, dans son rappel et dans cet
-  ordre, `boss.stop()`, `pool.end()`, `closeSentry()` et `process.exit(0)`. Les requêtes en cours
-  finissent, puis les jobs en cours (30 s au plus, vu sur pg-boss 12), puis le pool ferme, puis
-  Sentry vide sa file (sans lui, les derniers événements se perdent).
-- Le compose de l'API porte `stop_grace_period: 40s` : Docker tue à 10 s par défaut, et un job
-  coupé resterait `active` 15 min avant sa relance (vérifié le 2026-11-14).
+- Arrêt propre, un seul sur `SIGTERM` et `SIGINT` (une garde : un second `pool.end()` rejette) :
+  `server.close()` et `boss.stop()` en parallèle, `server.closeAllConnections()` à l'échéance du
+  délai des requêtes (`close()` laisse ouverte une connexion keep-alive que le proxy réutilise),
+  puis `pool.end()`, `closeSentry()` et `process.exit(0)`. Les requêtes et les jobs en cours
+  (30 s au plus, vu sur pg-boss 12) finissent ensemble, puis le pool ferme, puis Sentry vide sa
+  file (sans lui, les derniers événements se perdent).
+- Le compose de l'API porte `stop_grace_period: 40s`, au-dessus de cet arrêt : Docker tue à 10 s
+  par défaut, et un job coupé resterait `active` 15 min avant sa relance (vérifié le 2026-11-14).
 
 ## Observabilité
 

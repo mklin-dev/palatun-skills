@@ -7,7 +7,8 @@
 
 ## Le client de l'API
 
-- `lib/trpc.ts` : `createTRPCOptionsProxy<AppRouter>`, `httpBatchLink`, superjson.
+- `lib/trpc.ts` : `createTRPCOptionsProxy<AppRouter>`, `httpBatchLink({ maxItems })` (le
+  `maxBatchSize` de l'API : `references/api-socle.md` § Le socle tRPC), superjson.
   - Natif : `async headers()` qui **attend** `authClient.getCookie()` (asynchrone), avec
     `credentials: 'omit'` (doc Better Auth).
   - Web (la même app) : `headers` sans `getCookie()`, qui y rejette (expo-secure-store n'existe

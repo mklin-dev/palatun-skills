@@ -40,6 +40,7 @@ src/
 | Règle | Pourquoi | Verrou |
 | --- | --- | --- |
 | La garde d'autorisation vit dans `lib/auth/`, sans directive, et rend une union discriminée | chaque export d'un fichier `'use server'` est un endpoint public (directive use-server) | relecture |
+| Pas d'`emailAndPassword` dans la config de Better Auth | la connexion passe par un code : `references/api-socle.md` § Auth | lint `conventions-ts/mot-de-passe` |
 | Une action suit l'ordre du gabarit (`references/next-socle.md` § Les gabarits), l'autorisation d'abord | « Treat every action as an untrusted entry point » (guide server-actions) | relecture |
 | Un refus attendu revient en `{ error }`, jamais un throw, une écriture à 0 ligne ou une contrainte refusée (23503, 23505) comprise ; le `catch` au bord de l'action appelle d'abord `unstable_rethrow(error)`, envoie à Sentry, rend un message générique | un throw efface la saisie ; un `catch` nu avale une redirection (vu sur next 16), vécu en 48b7c411 | relecture |
 

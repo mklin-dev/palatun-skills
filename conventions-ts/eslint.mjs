@@ -8,11 +8,11 @@
 // paquet, posés pour une app (`expo`, `next`, `api`), comme le verrou 3 ; en `api` les verrous de
 // tRPC (profils/api.md § Procédures) et le délai d'un `fetch`, en `next` le design
 // (`@shadcn/lint`, `ferme` ou `libre`), le bouton, `<select>`, `<textarea>` et `server-only` d'un
-// `.data.ts`, en `next` et `expo` la lib headless hors des primitives (headless()), en `expo` les
-// couleurs du thème, ce qui refait une primitive (ui()), ce qui la
-// restyle (restyle()) et les pièges de TanStack
+// `.data.ts`, `emailAndPassword` (motDePasse()), en `next` et `expo` la lib headless hors des
+// primitives (headless()), en `expo` les couleurs du thème, ce qui refait une primitive (ui()), ce
+// qui la restyle (restyle()) et les pièges de TanStack
 // Query (requetes()). Le code serveur ajoute comportement() : le
-// journal, Sentry, le `catch`.
+// journal, Sentry, le `catch`, la connexion sans mot de passe.
 import { existsSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -44,6 +44,7 @@ function local() {
       handler: natives.get('no-restricted-syntax'),
       bases: natives.get('no-restricted-imports'),
       delai: natives.get('no-restricted-syntax'),
+      'mot-de-passe': natives.get('no-restricted-syntax'),
       couleurs: natives.get('no-restricted-syntax'),
       tokens: natives.get('no-restricted-syntax'),
       dates: natives.get('no-restricted-syntax'),
@@ -503,7 +504,14 @@ function structure({ dir, src, type, allow, fichiers, design: choix }) {
       rules: { 'conventions-ts/acces': ['error', { patterns: ACCES[type].patterns }] },
     },
     ...(type === 'api' ? [...trpc({ S, fichiers }), delai(fichiers)] : []),
-    ...(type === 'next' ? [...design(S, choix, fichiers), serveur(fichiers), headless(S, fichiers, type)] : []),
+    ...(type === 'next'
+      ? [
+          ...design(S, choix, fichiers),
+          serveur(fichiers),
+          headless(S, fichiers, type),
+          motDePasse(fichiers, ref('profils/next.md', 'Actions')),
+        ]
+      : []),
     ...(type === 'expo'
       ? [couleurs(fichiers), ...ui(S, fichiers), ...restyle(S), requetes(fichiers), headless(S, fichiers, type)]
       : []),
@@ -961,7 +969,9 @@ const CATCH_MUET =
  * Les règles de comportement du code serveur (profils/api.md § Erreurs et journal), après
  * conventions() dans le lint de chaque paquet du serveur : le journal et Sentry par le seul
  * `lib/observability/` du paquet, une `Error` levée dans un bloc `catch` garde sa cause, ni `catch`
- * vide ni `.catch` qui ignore l'erreur. Une valeur levée qui n'est pas une `Error` : `strict`.
+ * vide ni `.catch` qui ignore l'erreur. Une valeur levée qui n'est pas une `Error` : `strict`. Et la
+ * connexion sans mot de passe (motDePasse()) : la config de Better Auth vit dans son paquet
+ * (`packages/auth`), hors du type `api`.
  * @param {{ dir: string, src?: string }} options comme conventions().
  */
 export function comportement({ dir, src = 'src' } = {}) {
@@ -1009,5 +1019,28 @@ export function comportement({ dir, src = 'src' } = {}) {
         ],
       },
     },
+    motDePasse(fichiers, ERREURS),
   ];
+}
+
+/**
+ * api (par comportement()) et next : pas d'`emailAndPassword` dans la config de Better Auth
+ * (references/api-socle.md § Auth) ; `renvoi`, la ligne du registre de son profil.
+ */
+function motDePasse(fichiers, renvoi) {
+  return {
+    name: 'conventions-ts/mot-de-passe',
+    files: [fichiers],
+    plugins: { 'conventions-ts': local() },
+    rules: {
+      'conventions-ts/mot-de-passe': [
+        'error',
+        {
+          selector:
+            "ObjectExpression > Property:matches([key.name='emailAndPassword'], [key.value='emailAndPassword'])",
+          message: `connexion par code, jamais de mot de passe : retirer emailAndPassword, le plugin emailOTP connecte (${renvoi})`,
+        },
+      ],
+    },
+  };
 }

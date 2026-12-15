@@ -152,6 +152,28 @@ importent, `"!<chemin>!"` dans son `project` ; un fichier généré, `ignore` ; 
 installe knip vide ses constats ; un genre à plus de 20 constats passe en
 `"rules": { "<genre>": "warn" }`, son retour en `error` tenu par une issue.
 
+## Le contrat d'une API
+
+Une API du type `api` que des apps installées appellent tient la compatibilité de ses inputs
+(`profils/api.md` § Procédures) par `conventions-ts-contrat`, lancé du dossier de son paquet : il
+lit `src/root.ts` (`appRouter`) avec le Zod du paquet, écrit `contrat.json` à côté du
+`package.json` (commité avec le code, ignoré par Prettier), et lit `contrat-retraits.json`.
+
+- **Les scripts** du paquet de l'API : `"contrat": "conventions-ts-contrat ecrire"` et
+  `"contrat:check": "conventions-ts-contrat verifier"`, ce dernier dans `verif`.
+- **Hors d'un script**, depuis ce dossier : `pnpm exec conventions-ts-contrat …`.
+- **La CI de la release**, sur le tag de l'API, avant le déploiement, checkout en
+  `fetch-depth: 0` : `conventions-ts-contrat compatible <tag en prod> HEAD` depuis ce dossier ;
+  le tag en prod, celui du dernier déploiement réussi.
+- **La première release**, sans tag en prod : l'étape sort en 0 sans lancer `compatible` (un
+  `en_prod` vide, `exit 0` et une ligne au résumé du job).
+- **Tout code non nul bloque** : 1, une rupture listée ; 2, l'usage, une révision inconnue,
+  `contrat.json` illisible ou absent à `<ref>`, une erreur de git ou d'import du routeur.
+- **Une rupture voulue**, la version minimale de l'app relevée au-dessus de la dernière qui s'en
+  sert : une ligne de `contrat-retraits.json`,
+  `{ "depuis": "<tag en prod>", "retrait": "<la rupture, avant « : »>", "raison": "…" }`, qui ne
+  vaut que contre ce tag. Les sorties ne se comparent pas : relecture.
+
 ## La doc du projet
 
 Chaque dépôt TS installe le paquet : `@palatun/conventions-ts` en devDependency, le même d'un
