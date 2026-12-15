@@ -79,9 +79,10 @@ il n'apporte que la liste des règles (`typescript-eslint`) :
   Cloudflare hors d'un `lib/` (`profils/next.md` § Squelette) ; `../` permis en `api` (sa raison :
   `structure()`, `eslint.mjs`) ; en `api`, un `fetch` sans délai ; en `next`, le design par
   `@shadcn/lint` (Tailwind 4, option `design` : `ferme` par défaut, `libre` pour un site), un
-  `<button>` hors de `components/ui/` et un `.data.ts` sans `server-only` (`profils/next.md`) ; en `expo`, une couleur hors du thème, un ton ou une opacité en dur, une
-  date hors du module de dates (libéré par un bloc de l'eslint.config du projet), un `Controller` hors
-  de `components/ui/`, un `eslint-disable` de `react/forbid-elements` dans une feature, une primitive
+  `<button>`, `<select>`, `<textarea>` ou un import de Base UI ou Radix hors de `components/ui/`, un
+  `.data.ts` sans `server-only` (`profils/next.md`) ; en `expo`, une couleur hors du thème, un ton ou une opacité en dur, une
+  date hors du module de dates (libéré par un bloc de l'eslint.config du projet), un `Controller`
+  ou un import de `@rn-primitives` hors de `components/ui/`, un `eslint-disable` de `react/forbid-elements` ou de `conventions-ts/headless` dans une feature, une primitive
   restylée hors de `components/ui/` (`shadcn/no-restyle` seul, sa mise en page permise ; son `contract`,
   un bloc du projet sans redéclarer le plugin, que le paquet pose), un pull-to-refresh sur
   `isRefetching`, une invalidation en `onSuccess`, une API dépréciée (`profils/expo.md` § UI, tests et

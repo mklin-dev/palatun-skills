@@ -14,6 +14,8 @@ ligne : règle, pourquoi, verrou (`SKILL.md` § Le registre).
 
 | Règle | Pourquoi | Verrou |
 | --- | --- | --- |
+| Le moins de pièces : le natif du framework, puis le registre (shadcn, react-native-reusables), le partagé du projet, une lib standard et répandue ; le code neuf en dernier ; une dépendance de niche écrit sa raison | une pièce de plus, code ou dépendance, se maintient : https://boringtechnology.club/ · https://research.swtch.com/deps | relecture |
+| La base tient l'intégrité : FK, `UNIQUE`, `CHECK`, transition d'état atomique ; un trigger métier, l'exception, sa raison écrite | https://martinfowler.com/articles/dblogic.html | relecture |
 | Features isolées, le partagé à sens unique | `archi.md` § Règle d'import et verrou | lint `conventions-ts/verrous` |
 | Fichiers et dossiers en `kebab-case` (`drone-card.tsx`) | l'usage majoritaire : https://expo.dev/blog/expo-app-folder-structure-best-practices · https://ui.shadcn.com/docs/components-json | lint `check-file/filename-naming-convention`, `check-file/folder-naming-convention` |
 | Le point d'entrée d'une feature, `<Feature>Screen.tsx` (expo) ou `<Feature>Template.tsx` (next), en PascalCase | le seul fichier qu'une route prend de la feature (`archi.md` § Où je mets ce fichier) | lint `check-file/filename-naming-convention` (`conventions-ts/noms-point-d-entree`) |
@@ -44,6 +46,7 @@ ligne : règle, pourquoi, verrou (`SKILL.md` § Le registre).
 
 | Règle | Pourquoi | Verrou |
 | --- | --- | --- |
+| Un composant qui manque : celui du registre ; sinon composé de primitives ; sinon une primitive neuve dans `components/ui/`, sur la lib headless du registre, au catalogue du `DESIGN.md`, jamais dans une feature | une copie maison diverge ; vécu : 6 dialogs refaits à un audit | relecture |
 | Les données passent par le Server Component (web) ou TanStack Query (mobile), jamais par un fetch dans un `useEffect` | un fetch en effet gère ses courses à la main : https://react.dev/learn/you-might-not-need-an-effect#fetching-data | relecture |
 | Pas de `useMemo`, `useCallback` ni `React.memo` : le Compiler mémoïse (`reactCompiler: true`, que `create-next-app` laisse coupé, vu sur next 16.5) ; une référence stable qu'exige une lib non React ou une dépendance d'effet reste permise, une mémo existante aussi | enlever une mémo change la sortie compilée : https://react.dev/learn/react-compiler/introduction | relecture |
 | Un écran ou un onglet masqué dont l'état doit survivre (scroll, saisie) : `<Activity>` | https://react.dev/reference/react/Activity ; ses pièges : `references/react-details.md` | relecture |

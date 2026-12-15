@@ -7,7 +7,9 @@
 // eslint-config-expo), résolveur des alias `@/` compris ; l'arbre et les noms, des deux plugins du
 // paquet, posés pour une app (`expo`, `next`, `api`), comme le verrou 3 ; en `api` les verrous de
 // tRPC (profils/api.md § Procédures) et le délai d'un `fetch`, en `next` le design
-// (`@shadcn/lint`, `ferme` ou `libre`), le bouton et `server-only` d'un `.data.ts`, en `expo` les couleurs du thème, ce qui refait une primitive (ui()), ce qui la
+// (`@shadcn/lint`, `ferme` ou `libre`), le bouton, `<select>`, `<textarea>` et `server-only` d'un
+// `.data.ts`, en `next` et `expo` la lib headless hors des primitives (headless()), en `expo` les
+// couleurs du thème, ce qui refait une primitive (ui()), ce qui la
 // restyle (restyle()) et les pièges de TanStack
 // Query (requetes()). Le code serveur ajoute comportement() : le
 // journal, Sentry, le `catch`.
@@ -48,6 +50,7 @@ function local() {
       requetes: natives.get('no-restricted-syntax'),
       'server-only': natives.get('no-restricted-syntax'),
       formulaires: natives.get('no-restricted-imports'),
+      headless: natives.get('no-restricted-imports'),
       primitives: primitivesRegle(directives['no-restricted-disable']),
       'require-description': directives['require-description'],
       'no-unlimited-disable': directives['no-unlimited-disable'],
@@ -500,9 +503,9 @@ function structure({ dir, src, type, allow, fichiers, design: choix }) {
       rules: { 'conventions-ts/acces': ['error', { patterns: ACCES[type].patterns }] },
     },
     ...(type === 'api' ? [...trpc({ S, fichiers }), delai(fichiers)] : []),
-    ...(type === 'next' ? [...design(S, choix, fichiers), serveur(fichiers)] : []),
+    ...(type === 'next' ? [...design(S, choix, fichiers), serveur(fichiers), headless(S, fichiers, type)] : []),
     ...(type === 'expo'
-      ? [couleurs(fichiers), ...ui(S, fichiers), ...restyle(S), requetes(fichiers)]
+      ? [couleurs(fichiers), ...ui(S, fichiers), ...restyle(S), requetes(fichiers), headless(S, fichiers, type)]
       : []),
     // Dans un lib/, Cloudflare est permis : le bloc répète le reste des motifs.
     ...(type === 'next'
@@ -648,7 +651,8 @@ const DESIGNS = {
 /**
  * next : le design de Tailwind 4 tenu par @shadcn/lint (les tokens du CSS du projet, ses
  * primitives), selon `choix` (DESIGNS) ; une primitive de components/ui/ se restyle, le reste les
- * compose, et un `<button>` brut ne vit que dans components/ui/ (react/forbid-elements).
+ * compose, et un `<button>`, `<select>` ou `<textarea>` brut ne vit que dans components/ui/
+ * (react/forbid-elements). `<input>` reste libre : la règle ne lit pas `type="hidden"`.
  */
 function design(S, choix, fichiers) {
   const libres = DESIGNS[choix];
@@ -694,6 +698,10 @@ function design(S, choix, fichiers) {
                 element: 'button',
                 message: `un bouton passe par la primitive de components/ui/ que nomme le DESIGN.md du projet : la variante qui manque s'y ajoute ; un contrôle qui n'est pas un bouton (interrupteur, carte pressable) : eslint-disable-next-line et sa raison (${UI_NEXT})`,
               },
+              ...['select', 'textarea'].map((element) => ({
+                element,
+                message: `un <${element}> passe par la primitive de components/ui/ que nomme le DESIGN.md du projet : celle qui manque s'y ajoute (${UI_NEXT})`,
+              })),
             ],
           },
         ],
@@ -725,6 +733,38 @@ function serveur(fichiers) {
 }
 
 const UI_EXPO = ref('profils/expo.md', 'UI, tests et secrets');
+
+/**
+ * next, expo : la lib headless du registre (Base UI ou Radix sous shadcn, rn-primitives sous
+ * react-native-reusables) ne s'importe que dans components/ui/ : une feature qui l'importe refait
+ * un dialog ou un menu à côté de la primitive. Seul `PortalHost` de rn-primitives se monte hors
+ * des primitives, au layout racine.
+ */
+const HEADLESS = {
+  next: { regex: '^(@base-ui/react|@radix-ui/[^/]+|radix-ui)(/|$)', ref: UI_NEXT },
+  expo: { regex: '^@rn-primitives/(?!portal(/|$))', portail: true, ref: UI_EXPO },
+};
+function headless(S, fichiers, type) {
+  const { regex, portail, ref: renvoi } = HEADLESS[type];
+  const message = `la lib headless ne s'importe que dans components/ui/ : la primitive qui manque s'y ajoute, celle qui existe s'y étend (${renvoi})`;
+  return {
+    name: 'conventions-ts/headless',
+    files: [fichiers],
+    ignores: [...SANS_TESTS, `${S}components/ui/**`],
+    plugins: { 'conventions-ts': local() },
+    rules: {
+      'conventions-ts/headless': [
+        'error',
+        {
+          patterns: [
+            { regex, message },
+            ...(portail ? [{ group: ['@rn-primitives/portal'], allowImportNames: ['PortalHost'], message }] : []),
+          ],
+        },
+      ],
+    },
+  };
+}
 const DONNEES_EXPO = ref('profils/expo.md', 'Données');
 /** Les préfixes d'une classe de couleur de Tailwind. */
 const PREFIXES =
@@ -842,8 +882,8 @@ function ui(S, fichiers) {
         'conventions-ts/primitives': [
           'error',
           {
-            regles: ['react/forbid-elements', 'shadcn/no-restyle', 'conventions-ts/primitives'],
-            message: `une feature compose les primitives : la variante ou la primitive qui manque se crée dans components/ui/, jamais un eslint-disable de react/forbid-elements ni de shadcn/no-restyle (${UI_EXPO})`,
+            regles: ['react/forbid-elements', 'shadcn/no-restyle', 'conventions-ts/headless', 'conventions-ts/primitives'],
+            message: `une feature compose les primitives : la variante ou la primitive qui manque se crée dans components/ui/, jamais un eslint-disable de react/forbid-elements, shadcn/no-restyle ni conventions-ts/headless (${UI_EXPO})`,
           },
         ],
       },

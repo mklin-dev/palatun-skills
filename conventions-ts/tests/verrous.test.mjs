@@ -715,6 +715,96 @@ test('next : un <button> brut hors de components/ui/, refusé dans les deux desi
   assert.deepEqual(sur(await lint(dir, 'src/features/a/a-card.tsx', { type: 'expo' }), BOUTON), []);
 });
 
+test('next : <select> et <textarea> bruts hors de components/ui/, refusés dans les deux designs', async () => {
+  const champs = {
+    select: 'export const A = () => <select><option>a</option></select>;\n',
+    textarea: 'export const A = () => <textarea />;\n',
+  };
+  const FORBID = 'react/forbid-elements';
+  for (const [element, code] of Object.entries(champs)) {
+    const dir = projet({
+      'src/features/a/a-form.tsx': code,
+      'src/components/ui/champ.tsx': code,
+      'src/features/a/a-form.test.tsx': code,
+    });
+    for (const design of ['ferme', 'libre']) {
+      rougit(
+        await lint(dir, 'src/features/a/a-form.tsx', { type: 'next', design }),
+        FORBID,
+        `<${element}>.*components/ui/.*profils/next\\.md § UI et tests`,
+      );
+      for (const f of ['src/components/ui/champ.tsx', 'src/features/a/a-form.test.tsx']) {
+        assert.deepEqual(sur(await lint(dir, f, { type: 'next', design }), FORBID), [], `${element} ${design} ${f}`);
+      }
+    }
+  }
+});
+
+test('next et expo : la lib headless ne s’importe que dans components/ui/', async () => {
+  const HEADLESS = 'conventions-ts/headless';
+  const next = {
+    "import { Dialog } from '@base-ui/react/dialog';": true,
+    "import { Menu } from '@base-ui/react';": true,
+    "import * as Dialog from '@radix-ui/react-dialog';": true,
+    "import { Dialog } from 'radix-ui';": true,
+    "import { cn } from '@/lib/utils';": false,
+    "import { x } from '@/lib/radix-ui';": false,
+  };
+  const expo = {
+    "import * as Dialog from '@rn-primitives/dialog';": true,
+    "import { Portal } from '@rn-primitives/portal';": true,
+    "import { PortalHost } from '@rn-primitives/portal';": false,
+  };
+  for (const [type, imports, ui] of [
+    ['next', next, '@base-ui/react/dialog'],
+    ['expo', expo, '@rn-primitives/dialog'],
+  ]) {
+    for (const [ligne, refuse] of Object.entries(imports)) {
+      const code = `${ligne}\nexport const x = 1;\n`;
+      const dir = projet({
+        'src/features/a/a-card.tsx': code,
+        'src/app/page.tsx': code,
+        'src/components/menu.tsx': code,
+        'src/components/ui/dialog.tsx': `import * as D from '${ui}';\nexport const x = D;\n`,
+        'src/features/a/a-card.test.tsx': code,
+      });
+      for (const f of ['src/features/a/a-card.tsx', 'src/app/page.tsx', 'src/components/menu.tsx']) {
+        const vus = sur(await lint(dir, f, { type }), HEADLESS);
+        if (refuse) {
+          assert.equal(vus.length, 1, `${type} ${f} ${ligne}`);
+          assert.match(vus[0].message, new RegExp(`components/ui/.*profils/${type}\\.md`));
+        } else assert.deepEqual(vus, [], `${type} ${f} ${ligne}`);
+      }
+      for (const f of ['src/components/ui/dialog.tsx', 'src/features/a/a-card.test.tsx']) {
+        assert.deepEqual(sur(await lint(dir, f, { type }), HEADLESS), [], `${type} ${f}`);
+      }
+    }
+  }
+  // Un projet à la racine : ses primitives restent libres, le reste de l'app non.
+  const racine = projet({
+    'app/': '',
+    'components/ui/dialog.tsx': "import * as D from '@base-ui/react/dialog';\nexport const x = D;\n",
+    'components/menu.tsx': "import * as D from '@base-ui/react/dialog';\nexport const x = D;\n",
+  });
+  assert.deepEqual(sur(await lint(racine, 'components/ui/dialog.tsx', { type: 'next', src: '.' }), HEADLESS), []);
+  assert.equal(sur(await lint(racine, 'components/menu.tsx', { type: 'next', src: '.' }), HEADLESS).length, 1);
+  // Le verrou des imports (`../`) et celui-ci ne s'effacent pas l'un l'autre dans un même fichier.
+  const dir = projet({
+    'src/features/a/a-card.tsx':
+      "import { Dialog } from '@base-ui/react/dialog';\nimport { b } from '../b/b';\nexport const x = [Dialog, b];\n",
+    'src/features/b/b.ts': 'export const b = 1;\n',
+  });
+  const vus = await lint(dir, 'src/features/a/a-card.tsx', { type: 'next' });
+  assert.equal(sur(vus, HEADLESS).length, 1);
+  assert.equal(sur(vus, 'conventions-ts/no-restricted-imports').length, 1);
+  // En expo, une feature ne coupe pas ce verrou.
+  const coupe = projet({
+    'src/features/a/a-card.tsx':
+      "// eslint-disable-next-line conventions-ts/headless -- un dialog fait main\nimport * as D from '@rn-primitives/dialog';\nexport const x = D;\n",
+  });
+  rougit(await lint(coupe, 'src/features/a/a-card.tsx', { type: 'expo' }), 'conventions-ts/primitives', 'conventions-ts/headless');
+});
+
 test('next : un .data.ts commence par import server-only', async () => {
   const dir = projet({
     'src/features/a/a.data.ts': "import { db } from '@/lib/db';\nexport const a = db;\n",

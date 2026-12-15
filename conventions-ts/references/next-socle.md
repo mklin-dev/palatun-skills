@@ -19,18 +19,11 @@
 // features/invoices/invoices.data.ts
 import 'server-only'          // ← 1re ligne, toujours
 
-export type InvoicesRead = { invoices: Invoice[]; failed: boolean }
-
-export async function listInvoices(db: Db, actor: Actor): Promise<InvoicesRead> {
-  try {
-    const rows = await db.select(INVOICE_COLUMNS).from(invoices)
-      .where(eq(invoices.orgId, actor.orgId))
-      .orderBy(desc(invoices.createdAt), desc(invoices.id)).limit(100)
-    return { invoices: rows.map(toInvoice), failed: false }
-  } catch (error) {
-    Sentry.captureException(error)             // avalée ici, donc envoyée ici
-    return { invoices: [], failed: true }      // panne ≠ vide
-  }
+export async function listInvoices(db: Db, actor: Actor): Promise<Invoice[]> {
+  const rows = await db.select(INVOICE_COLUMNS).from(invoices)
+    .where(eq(invoices.orgId, actor.orgId))      // avec des organisations
+    .orderBy(desc(invoices.createdAt), desc(invoices.id)).limit(100)
+  return rows.map(toInvoice)    // une panne lève : error.tsx l'affiche, onRequestError l'envoie
 }
 ```
 
@@ -44,10 +37,10 @@ export async function updateInvoice(input: unknown) {
     const parsed = invoiceSchema.safeParse(input)      // 2. validation (<entité>.schema.ts)
     if (!parsed.success) return { error: 'Données invalides' }
     // 3. règle métier nécessitant une requête
-    const res = await updateInvoiceRow(await getDb(), actor, parsed.data)  // 4. accès aux données
-    if (res.failed) return { error: 'Enregistrement impossible' }       // 5. traduction
-    refresh()                                                           // 6. revalidation (next/cache)
-    return {}                                                           // 7. retour
+    const res = await updateInvoiceRow(await getDb(), actor, parsed.data)  // 4. écriture
+    if (!res.ok) return { error: res.error }  // 5. 0 ligne, contrainte refusée (23503, 23505)
+    refresh()                       // 6. la page se relit ; une lecture en cache : updateTag(tag)
+    return {}                                           // 7. retour
   } catch (error) {                     // le bord : ce que rien n'a traduit plus haut
     unstable_rethrow(error)             // d'abord : une redirection repart (next/navigation)
     Sentry.captureException(error)
@@ -83,7 +76,8 @@ export async function updateInvoice(input: unknown) {
 - En-têtes à coût nul : `X-Content-Type-Options: nosniff`, `Referrer-Policy`, et les 4 directives
   CSP sans nonce (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`,
   `form-action 'self'`) ; nonce ou hash : le guide content-security-policy de la doc. Vitrine →
-  CSP statique ; app à données personnelles → nonce, en assumant le rendu dynamique.
+  CSP statique ; app à données personnelles → nonce, `cacheComponents` coupé : les scripts de la
+  coquille statique n'ont pas le nonce (vu sur next 16).
 - Derrière un reverse-proxy qui transmet le host public (`x-forwarded-host`), rien à déclarer ;
   `experimental.serverActions.allowedOrigins` seulement s'il envoie son propre host, avec le
   host public (https://nextjs.org/docs/app/api-reference/config/next-config-js/serverActions, vu sur next 16).

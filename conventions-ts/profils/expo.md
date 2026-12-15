@@ -18,7 +18,7 @@ src/
 | Règle | Pourquoi | Verrou |
 | --- | --- | --- |
 | Un fichier hors de cet arbre est refusé ; où ranger le sien : `archi.md` § Où je mets ce fichier | les routes seules dans `app/` : https://docs.expo.dev/router/basics/core-concepts/ | lint `conventions-ts/arbre` |
-| Une route n'importe ni les `components/`, ni les `hooks/`, ni le `lib/` d'une feature | le sens unique : https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md | lint `import/no-restricted-paths` |
+| Une route n'importe ni les `components/`, ni les `hooks/`, ni le `lib/` d'une feature | une feature se retire sans toucher les autres | lint `import/no-restricted-paths` |
 | `@/…` dès qu'on sort du dossier courant, jamais `../` | un fichier déplacé garde ses imports | lint `conventions-ts/imports` |
 | Pas de barrel `index.ts` : on importe le fichier par son chemin | https://tkdodo.eu/blog/please-stop-using-barrel-files | relecture |
 | Le proxy tRPC (`@/lib/trpc`, `@trpc/client`, `@trpc/tanstack-react-query`) s'importe dans un `*.queries.ts` ou `lib/` seulement, tests à part | l'écran ne touche jamais le client | lint `conventions-ts/acces` |
@@ -66,7 +66,7 @@ src/
 | Une couleur vient du thème : ni palette de Tailwind, ni code de couleur, en dur ou en valeur arbitraire | hors thème, une valeur ne suit ni le mode sombre ni la charte (`DESIGN.md` du projet) | lint `conventions-ts/couleurs` |
 | Ni `white`, ni `black` (classe ou prop), ni opacité sur un token (`bg-primary/10`) hors de `components/ui/` : un token, ou une variante de la primitive ; `shadow-black` permis | un ton fait main diverge du thème ; vécu : 20 à un audit | lint `conventions-ts/tokens` |
 | Ni `fontSize` en dur ; `dark:` seulement si `colorScheme` est synchronisé | ce que le lint ne voit pas | relecture |
-| Hors de `components/ui/`, on compose les primitives sans les restyler (leur place seule) ; une feature ne coupe ni ce verrou ni le `react/forbid-elements` que pose le projet | vécu : 12 contournées, 667 restylées à un audit | lint `conventions-ts/primitives`, `conventions-ts/restyle` |
+| Hors de `components/ui/`, on compose les primitives sans les restyler (place seule) ni `@rn-primitives` hors `PortalHost` ; une feature ne coupe ni ces verrous ni le `react/forbid-elements` du projet | vécu : 12 contournées, 667 restylées à un audit | lint `conventions-ts/primitives`, `conventions-ts/restyle`, `conventions-ts/headless` |
 | Un champ passe par la primitive de formulaire : `Controller` et `useController` ne s'importent que dans `components/ui/` | libellé, `ref` et erreur tenus une fois ; vécu : 36 `Controller` sur 37 sans `ref` | lint `conventions-ts/formulaires` |
 | Une date s'affiche et se calcule par le module de dates du projet, qui tient le fuseau du métier : `toLocale*String`, `Intl.DateTimeFormat`, `timeZone`, les `get`/`set` locaux (`getHours`…) n'existent que là | le fuseau de l'appareil décale le jour ; vécu : 24 formateurs dispersés | lint `conventions-ts/dates` |
 | Une API dépréciée ne s'écrit pas : la remplaçante que nomme son `@deprecated` | vécu : 23 usages à un audit | lint `@typescript-eslint/no-deprecated` |

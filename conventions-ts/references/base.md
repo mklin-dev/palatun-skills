@@ -30,8 +30,9 @@
   propriété ni `CREATE` (`ALTER DEFAULT PRIVILEGES`) ; pg-boss, propriétaire de son schéma.
 - Schéma : PK `uuid` générée en base, `uuidv7()` dès Postgres 18 (celle d'un `create` rejouable
   vient de l'app : `profils/api.md` § Accès aux données), timestamps avec timezone,
-  `onDelete: cascade`, colonne de tenant sur chaque table métier, unicité préfixée par le tenant,
-  FK indexées. Une contrainte unique sur une colonne nullable n'empêche rien (deux NULL passent).
+  `onDelete: restrict` (`cascade` pour une donnée possédée : les lignes d'un devis ; `set null`
+  pour une référence d'auteur ; une entité métier s'archive, `archivedAt`), avec des organisations une colonne de tenant sur chaque table
+  métier et l'unicité préfixée par elle, FK indexées. Une contrainte unique sur une colonne nullable n'empêche rien (deux NULL passent).
 - Idempotence : la contrainte unique en base garantit le non-doublon ;
   `insert().onConflictDoNothing({ target }).returning()` puis relire si vide. Dans une
   transaction, seulement l'objet de transaction.

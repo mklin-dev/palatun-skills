@@ -62,6 +62,9 @@ Ce code disparaîtrait-il avec la feature ?
 
 ## Règle d'import et verrou
 
+Le sens unique, celui de bulletproof-react :
+https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md
+
 - `app/` importe le partagé et, d'une feature, son point d'entrée seul (web : aussi son
   `.data.ts`, pour `generateMetadata`). Une feature importe le partagé, jamais `app/`.
 - **Une feature n'importe jamais une autre feature.** Le commun monte dans le partagé.
@@ -110,9 +113,9 @@ en `next` :
   app ; Zod pour les entrées seules.
 - **Liste** : `orderBy()` sur une clé stable + `limit()` explicite, sinon ordre instable et
   troncature silencieuse.
-- **Une panne n'est pas un vide**, à la forme de la plateforme : le web rend un objet avec un
-  drapeau `failed` (le Server Component décide au rendu, sans relance côté client) ; le mobile
-  lève l'erreur (TanStack relance, garde la donnée en cache et la classe).
+- **Une panne n'est pas un vide** : la lecture lève ; le web l'affiche par `error.tsx` (un bloc
+  d'appoint qui se dégrade sans casser la page : sa boundary `catchError`), le mobile par TanStack
+  (il relance, garde la donnée en cache et la classe).
 - **Ce qui va jusqu'à l'écran** : le serveur construit un objet champ par champ (la donnée passe
   la frontière serveur → navigateur ou app : une colonne lue en trop part dans la page ou la
   réponse) ; l'app mobile garde l'objet que l'API rend, sans mapper (`profils/api.md`

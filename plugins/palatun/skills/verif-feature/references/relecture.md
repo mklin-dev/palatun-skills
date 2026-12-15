@@ -41,8 +41,9 @@ règle hors de sa portée ou mal lue est le faux positif le plus courant.
 
 Ce que le diff laisse derrière lui, chaque point avec la retouche proposée et son gain :
 - la duplication (chaque fonction, composant ou idiome ajouté se cherche dans tout le dépôt, pas
-  le seul diff ; hors de Grep : `grep -r --exclude='.env*' --exclude='*.pem'`) et la complexité
-  inutile ;
+  le seul diff ; hors de Grep : `grep -r --exclude='.env*' --exclude='*.pem'` ; un composant d'UI,
+  aussi dans le catalogue du `DESIGN.md` et le registre du projet, shadcn ou
+  react-native-reusables) et la complexité inutile ;
 - les restes : `TODO`, `console.log`, bouchon, code commenté, fichier ou export mort ;
 - l'ancien chemin gardé après un remplacement (alias, shim, flag, double lecture) ;
 - l'abstraction spéculative : le module supprimé, sa complexité disparaît-elle ou réapparaît-elle

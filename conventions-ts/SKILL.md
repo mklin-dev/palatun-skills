@@ -59,7 +59,7 @@ typescript-eslint a les siens.
 
 | Type | Profil | Recette | Design |
 | --- | --- | --- | --- |
-| `next` | `profils/next.md` | `references/next-socle.md` | `ferme` (défaut, un logiciel) ou `libre` (un site), un bouton par la primitive |
+| `next` | `profils/next.md` | `references/next-socle.md` | `ferme` (défaut, un logiciel) ou `libre` (un site), un bouton, un `<select>`, un `<textarea>`, la lib headless par la primitive |
 | `expo` | `profils/expo.md` | `references/expo-socle.md` | le thème, les primitives de `components/ui/` |
 | `api` | `profils/api.md` | `references/api-socle.md` | aucun |
 
